@@ -1,0 +1,89 @@
+{% extends "layout.jinja" %}
+
+{% block extrahead %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/catalog.css') }}">
+{% endblock %}
+
+{% block extranav %}
+    <form class="filters" id="filters-form" method="get" autocomplete="off">
+        <div class="filters-form-containers">
+            <div class="searchbar-container">
+                <input type="text" name="search_term" id="filter-searchbar" placeholder="Search for a model..." value="{{ search_term }}" autocomplete="off">
+                <button class="clear-searchbar" type="button" onclick="if (document.getElementById('filter-searchbar').value != '') { document.getElementById('filter-searchbar').value = ''; document.getElementById('filters-form').submit()}">
+                    <span class="material-symbols-outlined">
+                        close_small
+                    </span>
+                </button>
+            </div>
+            <h4>Model Filters</h4>
+            <p style="margin: 0 0 8px 0; font-size: 10px; color: var(--dark-gray-1); font-weight: 430;">{{ num_filters }} applied&nbsp;&nbsp;&CenterDot;&nbsp;&nbsp;<a href="/catalog" style="text-decoration: underline; color: var(--dark-gray-1);">Clear filters</a></p>
+            <div class="filters-container">
+                {% for main_filter in main_filters %}
+                    {% if not main_filter[2] %}
+                        <div class="filter-container">
+                            {# <p>{{ main_filter[1] }}</p> #}
+                            <select class="filter-select filter" name="{{ main_filter[0] }}" id="{{ main_filter[0] }}" autocomplete="off">
+                                <option value="0">Any {{ main_filter[1] }}</option>
+                                {% for option in main_filter[3] %}
+                                    <option value="{{ option[0] }}" {{ 'selected' if main_filter[4] == option[0] else '' }}>{{ option[1] }}</option>
+                                {% endfor %}
+                                
+                            </select>
+                        </div>
+                    {% else %}
+                        <div class="filter-container">
+                            <p>{{ main_filter[1] }}</p>
+                            <input class="filter" type="range" name="{{ main_filter[0] }}" id="{{ main_filter[0] }}" autocomplete="off">
+                        </div>
+
+                    {% endif %}
+                    <style>
+                        select#{{ main_filter[0] }}:has(> option[value='0']:not(:checked)) {
+                            background-color: color-mix(in srgb, {{ main_filter[5] }} 25%, var(--light-gray-2)) !important;
+                            border-color: {{ main_filter[5] }};
+                        }
+                        #{{ main_filter[0] }} {
+                            background-color: var(--light-gray-2);
+                            border-color: color-mix(in srgb, {{ main_filter[5] }} 65%, var(--light-gray-2));
+                        }
+                    </style>
+                {% endfor %}
+            </div>
+        </div>
+    </form>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="models-container">
+        {% for model in models %}
+            <div class="model-card">
+                <h4 class="model-name">{{ model.name }}</h4>
+                <p class="model-meta">
+                    {%- if model.creator_org %}{{ model.creator_org }}{% endif -%}
+                    {# {%- if model.version %} &CenterDot; v{{ model.version }}{% endif -%} #}
+                    {%- if model.num_parameters %} &CenterDot; {{ '{:,}'.format(model.num_parameters) }} params{% endif -%}
+                </p>
+                {% if model.description %}
+                    <p class="model-description">{{ model.description }}</p>
+                {% endif %}
+                <div class="model-tags">
+                    {% for tag in model_tags.get(model.model_id, []) %}
+                        <div class="tag-container">
+                            <a class="model-tag" href="{{ tag.url }}" style="background-color: color-mix(in srgb, {{ tag.color }} 25%, var(--light-gray-2)); border-color: {{ tag.color }};">{{ tag.name }}</a>
+                            <div class="model-tag-hover-indicator"><p>Filter by {{ tag.category }}:<br><b style="font-weight: 600;">{{ tag.group_name }}</b></p></div>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if model.source_url %}
+                    <a class="model-source-link" href="{{ model.source_url }}" target="_blank" rel="noopener noreferrer">View source</a>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    <script src="{{ url_for('static', filename='js/catalog_filter_manager.js') }}"></script>
+    <script type="text/javascript">
+        document.getElementById("filters-form").reset();
+    </script>
+</div>
+{% endblock %}

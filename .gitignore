@@ -102,3 +102,9 @@ venv.bak/
 
 # mypy
 .mypy_cache/
+
+# Databases (stored for production in Render disk)
+databases/
+
+# Claude settings
+.claude/
