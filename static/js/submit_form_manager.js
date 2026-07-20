@@ -1,0 +1,133 @@
+(function () {
+    const outputTemplate = document.getElementById('output-template');
+    const metricRowTemplate = document.getElementById('metric-row-template');
+    const outputsContainer = document.getElementById('outputs-container');
+    const addOutputButton = document.getElementById('add-output-button');
+
+    let outputIndex = 0;
+
+    function fillTemplate(html, replacements) {
+        let result = html;
+        for (const [placeholder, value] of Object.entries(replacements)) {
+            result = result.split(placeholder).join(value);
+        }
+        return result;
+    }
+
+    function addMetricRow(outputBlock, outputIdx) {
+        const tbody = outputBlock.querySelector('.metrics-tbody');
+        const metricIdx = tbody.children.length;
+
+        const html = fillTemplate(metricRowTemplate.innerHTML, {
+            '__OUTPUT_INDEX__': outputIdx,
+            '__METRIC_INDEX__': metricIdx,
+        });
+
+        const wrapper = document.createElement('tbody');
+        wrapper.innerHTML = html;
+        const row = wrapper.firstElementChild;
+        tbody.appendChild(row);
+
+        row.querySelector('.remove-metric-button').addEventListener('click', function () {
+            row.remove();
+        });
+    }
+
+    function addOutputBlock() {
+        const idx = outputIndex;
+        outputIndex += 1;
+
+        const html = fillTemplate(outputTemplate.innerHTML, {
+            '__OUTPUT_INDEX__': idx,
+            '__OUTPUT_NUMBER__': String(outputsContainer.children.length + 1),
+        });
+
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = html;
+        const block = wrapper.firstElementChild;
+        outputsContainer.appendChild(block);
+
+        block.querySelector('.remove-output-button').addEventListener('click', function () {
+            block.remove();
+            renumberOutputs();
+        });
+        block.querySelector('.add-metric-button').addEventListener('click', function () {
+            addMetricRow(block, idx);
+        });
+
+        // Every output starts with one metric row ready to fill in.
+        addMetricRow(block, idx);
+    }
+
+    function renumberOutputs() {
+        Array.from(outputsContainer.children).forEach(function (block, i) {
+            block.querySelector('.output-block-header h3').textContent = 'Output ' + (i + 1);
+        });
+    }
+
+    addOutputButton.addEventListener('click', addOutputBlock);
+    addOutputBlock(); // start with one output block
+
+    // ===== repeatable dataset blocks =====
+    const datasetTemplate = document.getElementById('dataset-template');
+    const datasetsContainer = document.getElementById('datasets-container');
+    const addDatasetButton = document.getElementById('add-dataset-button');
+
+    let datasetIndex = 0;
+
+    function addDatasetBlock() {
+        const idx = datasetIndex;
+        datasetIndex += 1;
+
+        const html = fillTemplate(datasetTemplate.innerHTML, {
+            '__DATASET_INDEX__': idx,
+            '__DATASET_NUMBER__': String(datasetsContainer.children.length + 1),
+        });
+
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = html;
+        const block = wrapper.firstElementChild;
+        datasetsContainer.appendChild(block);
+
+        block.querySelector('.remove-dataset-button').addEventListener('click', function () {
+            block.remove();
+            renumberDatasets();
+        });
+
+        const select = block.querySelector('.dataset-select');
+        const newDatasetFields = block.querySelector('.new-dataset-fields');
+        select.addEventListener('change', function () {
+            newDatasetFields.hidden = select.value !== 'other';
+        });
+    }
+
+    function renumberDatasets() {
+        Array.from(datasetsContainer.children).forEach(function (block, i) {
+            block.querySelector('.dataset-block-header h3').textContent = 'Dataset ' + (i + 1);
+        });
+    }
+
+    addDatasetButton.addEventListener('click', addDatasetBlock);
+    addDatasetBlock(); // start with one dataset block
+
+    // "Model files are at the same URL as the code" checkbox behavior
+    const sameSourceCheckbox = document.getElementById('same_source');
+    const codeUrlInput = document.getElementById('code_url');
+    const modelUrlInput = document.getElementById('model_url');
+
+    function syncModelUrl() {
+        if (sameSourceCheckbox.checked) {
+            modelUrlInput.value = codeUrlInput.value;
+            modelUrlInput.disabled = true;
+        } else {
+            modelUrlInput.disabled = false;
+        }
+    }
+
+    sameSourceCheckbox.addEventListener('change', syncModelUrl);
+    codeUrlInput.addEventListener('input', function () {
+        if (sameSourceCheckbox.checked) {
+            modelUrlInput.value = codeUrlInput.value;
+        }
+    });
+})();

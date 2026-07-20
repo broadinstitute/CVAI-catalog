@@ -16,7 +16,7 @@
                 </button>
             </div>
             <h4>Model Filters</h4>
-            <p style="margin: 0 0 8px 0; font-size: 10px; color: var(--dark-gray-1); font-weight: 430;">{{ num_filters }} applied&nbsp;&nbsp;&CenterDot;&nbsp;&nbsp;<a href="/catalog" style="text-decoration: underline; color: var(--dark-gray-1);">Clear filters</a></p>
+            <p style="margin: 0 0 8px 0; font-size: 10px; color: var(--dark-gray-1); font-weight: 430;">{{ num_filters }} applied{%- if num_filters != 'No filters' %}&nbsp;&nbsp;&CenterDot;&nbsp;&nbsp;<a href="/catalog?search_term={{ search_term }}" style="text-decoration: underline; color: var(--dark-gray-1);">Clear all filters</a>{% endif -%}</p>
             <div class="filters-container">
                 {% for main_filter in main_filters %}
                     {% if not main_filter[2] %}
@@ -25,10 +25,17 @@
                             <select class="filter-select filter" name="{{ main_filter[0] }}" id="{{ main_filter[0] }}" autocomplete="off">
                                 <option value="0">Any {{ main_filter[1] }}</option>
                                 {% for option in main_filter[3] %}
-                                    <option value="{{ option[0] }}" {{ 'selected' if main_filter[4] == option[0] else '' }}>{{ option[1] }}</option>
+                                    {% if option[0] %}
+                                        <option value="{{ option[0] }}" {{ 'selected' if main_filter[4] == option[0] else '' }}>{{ option[1] }}</option>
+                                    {% endif %}
                                 {% endfor %}
                                 
                             </select>
+                            {% if main_filter[6] %}
+                                <a href="{{ main_filter[6] }}" class="reset-filter-container">
+                                    <span class="material-symbols-outlined reset-filter-button">refresh</span>
+                                </a>
+                            {% endif %}
                         </div>
                     {% else %}
                         <div class="filter-container">
@@ -39,12 +46,12 @@
                     {% endif %}
                     <style>
                         select#{{ main_filter[0] }}:has(> option[value='0']:not(:checked)) {
-                            background-color: color-mix(in srgb, {{ main_filter[5] }} 25%, var(--light-gray-2)) !important;
-                            border-color: {{ main_filter[5] }};
+                            background-color: color-mix(in srgb, {{ main_filter[5] }} 20%, var(--light-gray-2)) !important;
+                            border-color: color-mix(in srgb, {{ main_filter[5] }} 85%, var(--light-gray-2));
                         }
                         #{{ main_filter[0] }} {
                             background-color: var(--light-gray-2);
-                            border-color: color-mix(in srgb, {{ main_filter[5] }} 65%, var(--light-gray-2));
+                            border-color: color-mix(in srgb, {{ main_filter[5] }} 55%, var(--light-gray-2));
                         }
                     </style>
                 {% endfor %}
@@ -55,32 +62,84 @@
 
 {% block content %}
 <div class="content">
-    <div class="models-container">
-        {% for model in models %}
-            <div class="model-card">
-                <h4 class="model-name">{{ model.name }}</h4>
-                <p class="model-meta">
-                    {%- if model.creator_org %}{{ model.creator_org }}{% endif -%}
-                    {# {%- if model.version %} &CenterDot; v{{ model.version }}{% endif -%} #}
-                    {%- if model.num_parameters %} &CenterDot; {{ '{:,}'.format(model.num_parameters) }} params{% endif -%}
-                </p>
-                {% if model.description %}
-                    <p class="model-description">{{ model.description }}</p>
-                {% endif %}
-                <div class="model-tags">
-                    {% for tag in model_tags.get(model.model_id, []) %}
-                        <div class="tag-container">
-                            <a class="model-tag" href="{{ tag.url }}" style="background-color: color-mix(in srgb, {{ tag.color }} 25%, var(--light-gray-2)); border-color: {{ tag.color }};">{{ tag.name }}</a>
-                            <div class="model-tag-hover-indicator"><p>Filter by {{ tag.category }}:<br><b style="font-weight: 600;">{{ tag.group_name }}</b></p></div>
-                        </div>
-                    {% endfor %}
-                </div>
-                {% if model.source_url %}
-                    <a class="model-source-link" href="{{ model.source_url }}" target="_blank" rel="noopener noreferrer">View source</a>
-                {% endif %}
+    {% if models %}
+        {% if search_term %}
+            <style>
+            .content {
+                padding-top: 30px;
+            }
+            .search-info h2 {
+                margin-bottom: 34px;
+            }
+            .search-filter-info {
+                display: flex;
+                align-items: center;
+                justify-content: start;
+                
+                margin-top: 2px;
+                margin-bottom: 30px;
+                padding-left: 6px;
+                color: var(--dark-gray-1);
+            }
+            .search-info p {
+                margin: 0;
+
+                font-size: 12px;
+
+            }
+            .search-info .material-symbols-outlined {
+                margin-right: 4px;
+
+                font-size: 18px;
+                font-variation-settings: 'FILL' 0, 'wght' 250, 'GRAD' 0, 'opsz' 24;
+            }
+            </style>
+            <div class="search-info">
+                <h2>{{ models|length }} result{{ 's' if (models|length ) > 1 else '' }} for "{{ search_term }}"</h2>
+                {# <div class="search-filter-info">
+                    {% if num_filters != 'No filters' %}
+                    <span class="material-symbols-outlined">filter_alt</span>
+                    <p>{{ num_filters }} active</p>
+                    {% endif %}
+                </div> #}
             </div>
-        {% endfor %}
-    </div>
+        {% endif %}
+        <div class="models-container">
+            {% for model in models %}
+                <div class="model-card">
+                    <h4 class="model-name"><a href="/catalog/{{ model.model_key }}" style="color: inherit;">{{ model.name }}</a></h4>
+                    <p class="model-meta">
+                        {%- if model.creator_org %}{{ model.creator_org }}{% endif -%}
+                        {# {%- if model.version %} &CenterDot; v{{ model.version }}{% endif -%} #}
+                        {%- if model.num_parameters %}{%- if model.creator_org %} &CenterDot; {% endif -%}{{ '{:,}'.format(model.num_parameters) }} params{% endif -%}
+                        {%- if model_paper_years.get(model.model_id) %}{%- if model.creator_org or model.num_parameters %} &CenterDot; {% endif -%}{{ model_paper_years.get(model.model_id) }}{% endif -%}
+                    </p>
+                    {% if model.description %}
+                        <p class="model-description">{{ model.description }}</p>
+                    {% endif %}
+                    
+
+                    <div class="model-tags">
+                        {% for tag in (model_tags.get(model.model_id, [])) %}
+                            <div class="tag-container">
+                                <a class="model-tag" href="{{ tag.url }}" style="background-color: color-mix(in srgb, {{ tag.color }} 25%, var(--light-gray-2)); border-color: {{ tag.color }};">{{ tag.name }}</a>
+                                <div class="model-tag-hover-indicator"><p>Filter by {{ tag.category }}:<br><b style="font-weight: 600;">{{ tag.group_name }}</b></p></div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {# {% if model.code_url %}
+                        <a class="model-source-link" href="{{ model.code_url }}" target="_blank" rel="noopener noreferrer">View source</a>
+                    {% endif %} #}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-models-container">
+            <span class="material-symbols-outlined no-models-symbol">heart_broken</span>
+            <h3>No models found</h3>
+            <p>Try removing some filters or search terms. The searchbar might not be perfect, so try reading the descriptions of models.</p>
+        </div>
+    {% endif %}
     <script src="{{ url_for('static', filename='js/catalog_filter_manager.js') }}"></script>
     <script type="text/javascript">
         document.getElementById("filters-form").reset();

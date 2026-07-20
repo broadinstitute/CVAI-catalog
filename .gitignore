@@ -108,3 +108,6 @@ databases/
 
 # Claude settings
 .claude/
+
+# My notes
+notes.txt

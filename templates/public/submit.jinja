@@ -1,0 +1,354 @@
+{% extends "layout.jinja" %}
+
+{% block extrahead %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/submit.css') }}">
+{% endblock %}
+
+{% block extranav %}
+    <a class="back-to-catalog-link" href="{{ url_for('serve_home') }}">
+            <div class="back-to-catalog-arrow-container">
+                <span class="material-symbols-outlined">arrow_back</span>
+            </div>
+            Return to Home
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="content submit-page">
+
+    {% if submitted %}
+        <div class="submit-confirmation">
+            <span class="material-symbols-outlined submit-confirmation-icon">verified</span>
+            <h2>Thanks for the submission!</h2>
+            <p>Your model has been recorded and is pending review by the catalog team. We'll add it to the public catalog once it's been checked against our acceptance criteria.</p>
+            <a class="submit-button" href="{{ url_for('serve_catalog') }}">Return to Catalog</a>
+        </div>
+    {% else %}
+
+    <h1 class="submit-title">Submit a Model</h1>
+    <p class="submit-subtitle">Add an open-source cardiovascular AI model to the catalog. All submissions are reviewed before they appear publicly.</p>
+
+    <section class="form-card">
+        <h2 class="form-card-title"><span class="material-symbols-outlined">gavel</span> What we accept</h2>
+        <ul class="criteria-list">
+            <li>Pre-trained deep learning models processing ECG, echocardiography, cardiac MRI/CT, cardiology text, or multimodal cardiovascular data.</li>
+            <li>Downloadable model weights (e.g. <code>.pt</code>, <code>.pb</code>, <code>.onnx</code>) and a reproducible inference script &mdash; not a proprietary or API-only model.</li>
+            <li>An explicit open-source or research-use-only license.</li>
+            <li>Not raw patient datasets, live clinical APIs, or general (non-cardiovascular) medical AI.</li>
+        </ul>
+    </section>
+
+    <form id="submit-form" method="post" action="{{ url_for('submit.submit_model') }}" autocomplete="off" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="honeypot-field" aria-hidden="true">
+            <label for="website">Leave this field blank</label>
+            <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <section class="form-card confirm-card">
+            <label class="checkbox-row required-checkbox">
+                <input type="checkbox" name="confirm_criteria" required>
+                <span>I confirm this model meets the acceptance criteria above.</span>
+            </label>
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">description</span> Basic info</h2>
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">Model name *</span>
+                    <input type="text" name="name" required>
+                </label>
+                <label class="field">
+                    <span class="field-label">Version</span>
+                    <input type="text" name="version" placeholder="e.g. v1.0">
+                </label>
+                <label class="field">
+                    <span class="field-label">Creator / organization</span>
+                    <input type="text" name="creator_org" placeholder="e.g. Broad Institute">
+                </label>
+            </div>
+            <label class="field">
+                <span class="field-label">Description *</span>
+                <textarea name="description" rows="4" required placeholder="Three or four sentences describing what the model does."></textarea>
+            </label>
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">code</span> Sources</h2>
+            <label class="field">
+                <span class="field-label">Code source URL *</span>
+                <input type="url" name="code_url" id="code_url" required placeholder="https://github.com/...">
+            </label>
+            <label class="checkbox-row">
+                <input type="checkbox" name="same_source" id="same_source">
+                <span>Model files are hosted at the same URL as the code</span>
+            </label>
+            <label class="field">
+                <span class="field-label">Model files URL</span>
+                <input type="url" name="model_url" id="model_url" placeholder="https://huggingface.co/...">
+            </label>
+        </section>
+
+        <section class="form-card" style="padding-bottom: 10px;">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">category</span> Classification</h2>
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">License *</span>
+                    <select name="license_id" required>
+                        <option value="">Select a license&hellip;</option>
+                        {% for l in licenses %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label class="field">
+                    <span class="field-label">Architecture</span>
+                    <select name="architecture_id">
+                        <option value="">Select an architecture&hellip;</option>
+                        {% for a in architectures %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label class="field">
+                    <span class="field-label">Framework</span>
+                    <select name="framework_id">
+                        <option value="">Select a framework&hellip;</option>
+                        {% for f in frameworks %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
+                    </select>
+                </label>
+            </div>
+            <label class="field">
+                <span class="field-label">Architecture detail</span>
+                <input type="text" name="architecture_detail" placeholder="e.g. ResNet + Transformer hybrid">
+            </label>
+            <div class="field">
+                <span class="field-label">Input modality (select all that apply)</span>
+                <div class="checkbox-grid">
+                    {% for m in modalities %}
+                        <label class="checkbox-row"><input type="checkbox" name="modality_ids" value="{{ m.id }}"><span>{{ m.name }}</span></label>
+                    {% endfor %}
+                </div>
+            </div>
+            <p style="margin: 0 0 0 0; text-align: center; color: var(--dark-gray-1); font-size: 12px;">
+            If your model does not fit into an existing category, <a href="mailto:" style="color: inherit; font-weight: 500;">email us</a>.
+            </p>
+        </section>
+
+        {# <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">monitoring</span> Scale</h2>
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">Parameter count</span>
+                    <input type="number" name="num_parameters" min="0" placeholder="e.g. 5000000">
+                </label>
+                <label class="field">
+                    <span class="field-label">Parameter count note</span>
+                    <input type="text" name="param_count_note" placeholder="e.g. encoder only">
+                </label>
+            </div>
+        </section> #}
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">database</span> Training &amp; evaluation data</h2>
+            <p class="form-card-subtitle">Select the dataset(s) used to train or evaluate this model, and what each was used for. Choose "Other" if a dataset isn't listed &mdash; it'll be flagged for the catalog team to review.</p>
+            <div id="datasets-container"></div>
+            <button type="button" class="add-button" id="add-dataset-button">
+                <span class="material-symbols-outlined">add</span> Add another dataset
+            </button>
+
+            <label class="field" style="margin-top: 16px;">
+                <span class="field-label">Additional notes <span class="optional-tag">optional</span></span>
+                <textarea name="training_datasets_raw" rows="2" placeholder="Anything else worth noting about the training/evaluation data."></textarea>
+            </label>
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">description</span> Publication <span class="optional-tag">optional</span></h2>
+            <div class="field-grid">
+                <label class="field" style="grid-column: 1 / -1;">
+                    <span class="field-label">Paper title</span>
+                    <input type="text" name="paper_title">
+                </label>
+                {# <label class="field">
+                    <span class="field-label">Authors</span>
+                    <input type="text" name="paper_authors">
+                </label> #}
+                {# <label class="field">
+                    <span class="field-label">Venue</span>
+                    <input type="text" name="paper_venue" placeholder="e.g. Nature Medicine">
+                </label> #}
+                <label class="field" style="grid-column: 1 / -1;">
+                    <span class="field-label">Paper URL</span>
+                    <input type="url" name="paper_url">
+                </label>
+                <label class="field">
+                    <span class="field-label">Year</span>
+                    <input type="number" name="paper_year" min="1990" max="2100">
+                </label>
+                <label class="field">
+                    <span class="field-label">DOI</span>
+                    <input type="text" name="paper_doi">
+                </label>
+            </div>
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">science</span> Outputs &amp; performance</h2>
+            <p class="form-card-subtitle">Add one entry per task the model performs (e.g. "AFib detection"), along with any performance metrics you can report for it.</p>
+            <div id="outputs-container"></div>
+            <button type="button" class="add-button" id="add-output-button">
+                <span class="material-symbols-outlined">add</span> Add another output
+            </button>
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">public</span> Your contact info <span class="optional-tag">optional</span></h2>
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">Your name</span>
+                    <input type="text" name="submitter_name">
+                </label>
+                <label class="field">
+                    <span class="field-label">Your email</span>
+                    <input type="email" name="submitter_email" placeholder="in case we have questions">
+                </label>
+            </div>
+        </section>
+
+        <button type="submit" class="submit-button">Submit for review</button>
+    </form>
+    {% endif %}
+</div>
+
+{# ===== Templates cloned by JS for repeatable datasets/outputs/metrics ===== #}
+<template id="dataset-template">
+    <div class="dataset-block" data-dataset-index="__DATASET_INDEX__">
+        <div class="dataset-block-header">
+            <h3>Dataset __DATASET_NUMBER__</h3>
+            <button type="button" class="remove-button remove-dataset-button">
+                <span class="material-symbols-outlined">close</span> Remove
+            </button>
+        </div>
+
+        <label class="field">
+            <span class="field-label">Dataset</span>
+            <select name="dataset-__DATASET_INDEX__-dataset_id" class="dataset-select">
+                <option value="">Select a dataset&hellip;</option>
+                {% for d in datasets %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                <option value="other">Other (propose a new dataset)</option>
+            </select>
+        </label>
+
+        <div class="new-dataset-fields" hidden>
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">New dataset name</span>
+                    <input type="text" name="dataset-__DATASET_INDEX__-new_name">
+                </label>
+                <label class="field">
+                    <span class="field-label">Modality</span>
+                    <select name="dataset-__DATASET_INDEX__-new_modality_id">
+                        <option value="">Select a modality&hellip;</option>
+                        {% for m in modalities %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+                    </select>
+                </label>
+            </div>
+            <label class="field">
+                <span class="field-label">Source URL <span class="optional-tag">only if publicly available</span></span>
+                <input type="url" name="dataset-__DATASET_INDEX__-new_source_url">
+            </label>
+            <label class="field">
+                <span class="field-label">Short description</span>
+                <textarea name="dataset-__DATASET_INDEX__-new_description" rows="2"></textarea>
+            </label>
+            <p class="new-dataset-note">
+                <span class="material-symbols-outlined">flag</span>
+                This dataset isn't in our catalog yet &mdash; it'll be flagged for the catalog team to review before it appears as an option for future submissions.
+            </p>
+        </div>
+
+        <div class="field">
+            <span class="field-label">Used for</span>
+            <div class="checkbox-grid roles-grid">
+                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="train"><span>Train</span></label>
+                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="validation"><span>Validation</span></label>
+                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="test"><span>Test</span></label>
+                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="pretrain"><span>Pretrain</span></label>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template id="output-template">
+    <div class="output-block" data-output-index="__OUTPUT_INDEX__">
+        <div class="output-block-header">
+            <h3>Output __OUTPUT_NUMBER__</h3>
+            <button type="button" class="remove-button remove-output-button">
+                <span class="material-symbols-outlined">close</span> Remove
+            </button>
+        </div>
+        <div class="field-grid">
+            <label class="field">
+                <span class="field-label">Task type</span>
+                <select name="output-__OUTPUT_INDEX__-task_type_id">
+                    <option value="">Select a task type&hellip;</option>
+                    {% for t in task_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="field">
+                <span class="field-label">Clinical target</span>
+                <select name="output-__OUTPUT_INDEX__-clinical_target_id">
+                    <option value="">Select a clinical target&hellip;</option>
+                    {% for c in clinical_targets %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+                </select>
+            </label>
+        </div>
+        <label class="field">
+            <span class="field-label">Output description</span>
+            <input type="text" name="output-__OUTPUT_INDEX__-description" placeholder="e.g. Predicts probability of atrial fibrillation within 1 year">
+        </label>
+
+        <table class="metrics-table">
+            <thead>
+                <tr>
+                    <th style="width: 135px;">Metric</th>
+                    <th style="width: 60px;">Value</th>
+                    <th style="width: 60px;">CI low</th>
+                    <th style="width: 60px;">CI high</th>
+                    <th style="width: 90px;">Eval kind</th>
+                    <th style="min-width: 120px;">Eval dataset</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody class="metrics-tbody"></tbody>
+        </table>
+        <button type="button" class="add-button add-metric-button">
+            <span class="material-symbols-outlined">add</span> Add metric row
+        </button>
+    </div>
+</template>
+
+<template id="metric-row-template">
+    <tr class="metric-row" data-metric-index="__METRIC_INDEX__">
+        <td>
+            <select name="output-__OUTPUT_INDEX__-metric-__METRIC_INDEX__-metric_type_id">
+                <option value="">&hellip;</option>
+                {% for m in metric_types %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+            </select>
+        </td>
+        <td><input type="number" step="any" name="output-__OUTPUT_INDEX__-metric-__METRIC_INDEX__-value"></td>
+        <td><input type="number" step="any" name="output-__OUTPUT_INDEX__-metric-__METRIC_INDEX__-ci_low"></td>
+        <td><input type="number" step="any" name="output-__OUTPUT_INDEX__-metric-__METRIC_INDEX__-ci_high"></td>
+        <td>
+            <select name="output-__OUTPUT_INDEX__-metric-__METRIC_INDEX__-evaluation_kind">
+                <option value="unknown">Unknown</option>
+                <option value="internal">Internal</option>
+                <option value="external">External</option>
+            </select>
+        </td>
+        <td><input type="text" name="output-__OUTPUT_INDEX__-metric-__METRIC_INDEX__-eval_dataset_label" placeholder="e.g. held-out test set"></td>
+        {# <td><input type="url" name="output-__OUTPUT_INDEX__-metric-__METRIC_INDEX__-source_url"></td> #}
+        <td><button type="button" class="remove-button remove-metric-button"><span class="material-symbols-outlined">close</span></button></td>
+    </tr>
+</template>
+
+<script src="{{ url_for('static', filename='js/submit_form_manager.js') }}"></script>
+{% endblock %}

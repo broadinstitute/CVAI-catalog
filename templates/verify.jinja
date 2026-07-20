@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Verify Model: {{ model['name'] }}</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 20px;
+            height: 100vh;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            background-color: #f4f6f8;
+        }
+        .header {
+            background: #ffffff;
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            margin-bottom: 1rem;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .header h1 { margin: 0 0 0.5rem 0; }
+        .meta { color: #6c757d; font-size: 1.1rem; }
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        .nav-btn {
+            padding: 0.5rem 1rem;
+            background: #0d6efd;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .nav-btn:hover { background: #0b5ed7; }
+        .nav-btn.disabled {
+            background: #e9ecef;
+            color: #6c757d;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        
+        /* Flexbox container for side-by-side iframes */
+        .iframe-container {
+            display: flex;
+            gap: 1rem;
+            flex: 1; /* Takes up remaining vertical space */
+            min-height: 0; /* Important for nested flex scrolling */
+        }
+        .iframe-wrapper {
+            flex: 1; /* Ensures they split the screen 50/50 */
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .iframe-header {
+            background: #f8f9fa;
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            border-bottom: 1px solid #dee2e6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .iframe-header a {
+            font-size: 0.85rem;
+            color: #0d6efd;
+            text-decoration: none;
+        }
+        .iframe-header a:hover { text-decoration: underline; }
+        iframe {
+            flex: 1;
+            width: 100%;
+            border: none;
+            background: #ffffff;
+        }
+        .no-links {
+            text-align: center;
+            color: #6c757d;
+            padding: 3rem;
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <div class="navigation">
+        <a href="{{ url_for('verify_model', model_id=prev_id) if prev_id else '#' }}" 
+           class="nav-btn {% if not prev_id %}disabled{% endif %}">
+           &laquo; Previous Model
+        </a>
+        <a href="{{ url_for('verify_model', model_id=next_id) if next_id else '#' }}" 
+           class="nav-btn {% if not next_id %}disabled{% endif %}">
+           Next Model &raquo;
+        </a>
+    </div>
+
+    <!-- Core Details -->
+    <div class="header">
+        <h1>{{ model['name'] }}</h1>
+        <div class="meta">
+            <strong>Creator:</strong> {{ model['creator_org'] or 'Unknown' }} &nbsp;|&nbsp; 
+            <strong>License:</strong> {{ l or 'None specified' }}
+        </div>
+    </div>
+
+    <!-- Side-by-Side iFrames -->
+    <div class="iframe-container">
+        {% if model['code_url'] %}
+        <div class="iframe-wrapper">
+            <div class="iframe-header">
+                <span>Code Source</span>
+                {{ model['code_url'].split('/')[2] }}
+                <a href="{{ model['code_url'] }}" target="_blank">Open in new tab &#8599;</a>
+            </div>
+            <iframe src="{{ model['code_url'] }}" title="Code Source"></iframe>
+        </div>
+        {% endif %}
+
+        {% if model['model_url'] and not (model['code_url'] == model['model_url']) %}
+        <div class="iframe-wrapper">
+            <div class="iframe-header">
+                <span>Model Source</span>
+                {{ model['model_url'].split('/')[2] }}
+                <a href="{{ model['model_url'] }}" target="_blank">Open in new tab &#8599;</a>
+            </div>
+            <iframe src="{{ model['model_url'] }}" title="Model Source"></iframe>
+        </div>
+        {% endif %}
+        
+        {% if not model['code_url'] and not model['model_url'] %}
+        <div class="no-links">
+            <em>No external source links available for this model.</em>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="header" style="margin: 1rem 0 0 0; padding: 0.5rem;">
+        {{ 'Links are the same' if (model['code_url'] == model['model_url']) else '' }}
+        {{ 'No link to model' if (not model['model_url']) else '' }}
+        {{ 'Links are different' if ((model['code_url'] != model['model_url']) and model['model_url']) else '' }}
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,25 @@
+{% extends "layout.jinja" %}
+
+{% block extrahead %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="content login-page">
+    <form class="login-card" method="post" action="{{ url_for('admin.login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <span class="material-symbols-outlined login-icon">lock</span>
+        <h2>Admin Login</h2>
+        {% if error %}<p class="login-error">{{ error }}</p>{% endif %}
+        <label class="field">
+            <span class="field-label">Username</span>
+            <input type="text" name="username" autofocus required>
+        </label>
+        <label class="field">
+            <span class="field-label">Password</span>
+            <input type="password" name="password" required>
+        </label>
+        <button type="submit" class="submit-button">Log in</button>
+    </form>
+</div>
+{% endblock %}

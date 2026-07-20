@@ -1,35 +1,55 @@
-from flask import Flask, render_template, request, abort, url_for
+from flask import Flask, render_template, request, abort, url_for, redirect
 from werkzeug.exceptions import HTTPException
+from botocore.client import Config
+from rapidfuzz import fuzz, utils
+from urllib.parse import urlparse
 import sqlite3
+import random
+import boto3
 import os
 
-app = Flask(__name__)
+from db import (
+    DATABASE_PATH, KEY_ID, APP_KEY, BUCKET_NAME, BUCKET_ENDPOINT_URL,
+    FILTER_DIMENSIONS, DIRECT_COLUMNS, JUNCTION_TABLES,
+    get_model_tags, get_model_paper_years, get_model_detail,
+)
+from submit import submit_bp
+from admin import admin_bp
 
-DATABASE_PATH = os.environ.get('DATABASE_PATH', os.path.join('databases', 'cardio_catalog.db'))
-R2_ACCESS_KEY = os.environ.get('R2_ACCESS_KEY')
+app = Flask(__name__)
+app.secret_key = os.environ.get('SECRET_KEY', 'dev-insecure-secret-key-change-in-prod')
+app.config['MAX_CONTENT_LENGTH'] = int(os.environ.get('MAX_UPLOAD_SIZE_BYTES', 2 * 1024 ** 3))
+
+app.register_blueprint(submit_bp)
+app.register_blueprint(admin_bp)
 
 
 @app.route('/')
 def serve_home():
-    return render_template(os.path.join('public', 'index.jinja'), title='Home')
+    con = sqlite3.connect(DATABASE_PATH)
+    cur = con.cursor()
 
+    cur.execute('SELECT COUNT(*) FROM modalities')
+    modality_count = cur.fetchone()[0]
 
-# Each filterable dimension is now two-level: a broad "*_groups" table (what the
-# user actually filters by, shown in the dropdowns) sits over a narrow lookup
-# table (the detailed tags attached to models). Filtering by a broad group means
-# "model carries some narrow tag belonging to that group".
-FILTER_DIMENSIONS = [   # (group table, display name, color, group ref id, narrow table)
-    ('clinical_target_groups', 'Clinical Target', "#c8825e", 'clinical_target_group_id', 'clinical_targets'),
-    ('modality_groups',        'Modality',        "#c3aa5a", 'modality_group_id',        'modalities'),
-    ('architecture_groups',    'Architecture',    "#7cb06d", 'architecture_group_id',    'architectures'),
-    ('framework_groups',       'Framework',       "#63b1a4", 'framework_group_id',       'frameworks'),
-    ('task_type_groups',       'Task Type',       "#6c7ec2", 'task_type_group_id',       'task_types'),
-    ('license_groups',         'License',         "#9d76c4", 'license_group_id',         'licenses'),
-]
+    cur.execute("SELECT COUNT(*) FROM models WHERE status = 'approved'")
+    model_count = cur.fetchone()[0]
+
+    cur.execute('SELECT COUNT(*) FROM clinical_targets')
+    target_count = cur.fetchone()[0]
+
+    stats = {
+        'Unique Modalities': modality_count,
+        'Downloadable Models': model_count,
+        'Different Targets': target_count
+    }
+    return render_template(os.path.join('public', 'index.jinja'), title='Home', homepage_stats=stats)
 
 
 def make_base_filters(con, cur):
     filter_tables = FILTER_DIMENSIONS
+
+    excluded_filter_options = ['Recurrent', 'Graph Neural Network', 'JAX', 'Other / Interop', 'Open — Attribution']
 
     filters_auto = []
     for group_table, display_name, color, group_ref_id, narrow_table in filter_tables:
@@ -37,8 +57,9 @@ def make_base_filters(con, cur):
         cur.execute(f'SELECT {group_ref_id}, name FROM {group_table} ORDER BY sort_order ASC, name ASC')
         group_options = cur.fetchall()
 
+
         # (real group id as the option value, broad group name as the label)
-        filter_options_formatted = [(group_id, group_name) for group_id, group_name in group_options]
+        filter_options_formatted = [((group_id, group_name) if group_name not in excluded_filter_options else ('','')) for group_id, group_name in group_options]
 
         filter = [
             group_table, # broad group table name (also the query-string field name)
@@ -52,72 +73,6 @@ def make_base_filters(con, cur):
         filters_auto.append(filter)
         # print(filter)
     return filter_tables, filters_auto
-
-
-# Columns that exist directly on the 'models' table
-DIRECT_COLUMNS = ['architecture_id', 'framework_id', 'license_id']
-
-# Many-to-many narrow tags aren't linked to models via a table named after
-# themselves - they go through a separate junction table.
-JUNCTION_TABLES = {
-    'modality_id': 'model_modalities',
-    'clinical_target_id': 'outputs',
-    'task_type_id': 'outputs',
-}
-
-
-def is_excluded_tag(name):
-    # "Other" / "Unknown" tags are catch-all placeholders, not meaningful tags
-    if not name:
-        return True
-    lname = name.lower()
-    return 'other' in lname or 'unknown' in lname
-
-
-def get_model_tags(con, cur, model_ids):
-    if not model_ids:
-        return {}
-
-    dict_cur = con.cursor()
-    dict_cur.row_factory = sqlite3.Row
-
-    placeholders = ','.join(['?'] * len(model_ids))
-    tags_by_model = {model_id: [] for model_id in model_ids}
-
-    for group_table, display_name, color, group_ref_id, narrow_table in FILTER_DIMENSIONS:
-        narrow_pk = group_ref_id.replace('_group_id', '_id')
-
-        if narrow_pk in DIRECT_COLUMNS:
-            dict_cur.execute(
-                f'SELECT models.model_id AS model_id, {narrow_table}.name AS name, {narrow_table}.{group_ref_id} AS group_id '
-                f'FROM models JOIN {narrow_table} ON models.{narrow_pk} = {narrow_table}.{narrow_pk} '
-                f'WHERE models.model_id IN ({placeholders})',
-                model_ids
-            )
-        else:
-            junction_table = JUNCTION_TABLES[narrow_pk]
-            dict_cur.execute(
-                f'SELECT DISTINCT {junction_table}.model_id AS model_id, {narrow_table}.name AS name, {narrow_table}.{group_ref_id} AS group_id '
-                f'FROM {junction_table} JOIN {narrow_table} ON {junction_table}.{narrow_pk} = {narrow_table}.{narrow_pk} '
-                f'WHERE {junction_table}.model_id IN ({placeholders})',
-                model_ids
-            )
-
-        for row in dict_cur.fetchall():
-
-            if is_excluded_tag(row['name']):
-                continue
-            print(f'SELECT name FROM {group_table} WHERE {group_ref_id.replace('_group_id', '_id')}={row['group_id']}')
-            tags_by_model[row['model_id']].append({
-                'name': row['name'],
-                'color': color,
-                'category': display_name,
-                'group_table': group_table,
-                'group_id': row['group_id'],
-                'group_name': cur.execute(f'SELECT name FROM {group_table} WHERE {group_ref_id}={row['group_id']}').fetchall()[0][0]
-            })
-
-    return tags_by_model
 
 
 def search_db(con, cur, filters):
@@ -138,7 +93,7 @@ def search_db(con, cur, filters):
         group_predicates[(narrow_table, narrow_pk)] = narrow_ids
 
     # Base query
-    query = "SELECT * FROM models WHERE 1=1"
+    query = "SELECT * FROM models WHERE status = 'approved'"
     params = []
 
     for (narrow_table, narrow_pk), narrow_ids in group_predicates.items():
@@ -171,7 +126,9 @@ def search_db(con, cur, filters):
 
     return models
 
-
+def squash_noise(score):
+    """Applies a quadratic penalty to smoothly reduce low scores."""
+    return (score ** 2) / 100
 
 
 @app.route('/catalog', methods=['GET'])
@@ -191,6 +148,16 @@ def serve_catalog():
 
     num_filters = 0
 
+    current_args = request.args.to_dict()
+
+    int_filters = [x[0] for x in FILTER_DIMENSIONS] # filters that need to have int values
+    # print(int_filters)
+
+    for arg in current_args:
+        if (not str(current_args[arg]).isdigit()) and arg in int_filters:
+            # print(arg)
+            return abort(400)
+
     for i, filter in enumerate(filters):
         if filter[0] in filter_tables:
             try: # formatting for the jinja template 
@@ -205,6 +172,11 @@ def serve_catalog():
                 # print(f'filter: {filter[0]} of #{filter[4]}')
                 # (selected broad group id, group ref id column, narrow lookup table)
                 query_filters[filter[0]] = (filter[4], filter_data[i][3], filter_data[i][4])
+                
+        
+                new_args = {**current_args, filter[0]: 0}
+                
+                filter.append(url_for('serve_catalog', **new_args))
 
     try:
         search_term = request.args['search_term']
@@ -213,7 +185,7 @@ def serve_catalog():
 
     # print(filters[i])
 
-    print(query_filters)
+    # print(query_filters)
 
     if num_filters == 1:
         num_filters = '1 filter'
@@ -223,25 +195,213 @@ def serve_catalog():
         num_filters = f'{num_filters} filters'
 
     models = search_db(con, cur, query_filters)
-    print(models)
+    # print(models)
 
+    # Tags/paper years must be gathered before scoring/sorting below, since the
+    # tags feed into the search score itself (and get reordered to match afterward).
     model_tags = get_model_tags(con, cur, [model['model_id'] for model in models])
+    model_paper_years = get_model_paper_years(con, cur, [model['model_id'] for model in models])
+
+    if search_term:
+        models_searched_for = []
+        for model in models:
+            # 1. Calculate the raw scores (0 to 100) using token sets
+            name_score = fuzz.partial_token_set_ratio(search_term, model['name'], processor=utils.default_process)
+            org_score = fuzz.partial_token_set_ratio(search_term, model['creator_org'], processor=utils.default_process)
+            desc_score = fuzz.partial_token_set_ratio(search_term, model['description'], processor=utils.default_process)
+
+            # Tags are combined into a single space-separated string and scored
+            tags_string = ' '.join(tag['name'] for tag in model_tags.get(model['model_id'], []))
+            tags_score = fuzz.token_set_ratio(search_term, tags_string, processor=utils.default_process) if tags_string else 0
+
+            # 2. Apply field-level multipliers for DisMax 
+            # Based on your weights (6, 5, 4, 3), we scale them relative to Name being 1.0
+            weighted_name = name_score * 1.0                  # Priority 1 (Weight 6)
+            weighted_org = org_score * 0.85                   # Priority 2 (Weight 5)
+            weighted_tags = squash_noise(tags_score) * 0.70   # Priority 3 (Weight 4)
+            weighted_desc = squash_noise(desc_score) * 0.50   # Priority 4 (Weight 3)
+
+            # 3. DisMax: The base score is simply the BEST single field
+            best_score = max(weighted_name, weighted_org, weighted_tags, weighted_desc)
+
+            # 4. Tie-Breaker: Add a 10% bonus from the remaining fields
+            total_score = best_score + ((weighted_name + weighted_org + weighted_tags + weighted_desc - best_score) * 0.1)
+
+            # Debug printing (Updated to show the ACTUAL calculated scores!)
+            print(f'\n>>>  model: {model["name"]}  final score: {total_score:.2f}')
+            print(f'   >  name: {model["name"]}  | raw: {name_score} | weighted: {weighted_name:.2f}')
+            print(f'   >  org: {model["creator_org"]}  | raw: {org_score} | weighted: {weighted_org:.2f}')
+            print(f'   >  tags: {tags_string}  | raw: {tags_score} | weighted: {weighted_tags:.2f}')
+            print(f'   >  desc: {model["description"][:50]}... | raw: {desc_score} | weighted: {weighted_desc:.2f}\n')
+
+            # Because we dropped the average, a good match will score much higher. 
+            # 50 or 60 is a much safer threshold now.
+            if total_score > 75:
+                models_searched_for.append({
+                    'model': model,
+                    'score': total_score
+                })
+
+        models_searched_for.sort(key=lambda x: x['score'], reverse=True)
+        models = [result['model'] for result in models_searched_for]
+
+        # models were re-sorted by score above; keep the tag/paper-year lookups in the same order
+        model_tags = {model['model_id']: model_tags[model['model_id']] for model in models}
+        model_paper_years = {model['model_id']: model_paper_years[model['model_id']] for model in models if model['model_id'] in model_paper_years}
+    else:
+        models_searched_for = models
+
+    # print(models[0])
 
     # Clicking a tag should re-filter by that tag's category while keeping every other
     # currently-applied filter/search term untouched.
-    current_args = request.args.to_dict()
     for tags in model_tags.values():
         for tag in tags:
             tag_args = {**current_args, tag['group_table']: tag['group_id']}
             tag['url'] = url_for('serve_catalog', **tag_args)
 
-    return render_template(os.path.join('public', 'catalog.jinja'), title='Catalog', main_filters=filters, num_filters=num_filters, search_term=search_term, models=models, model_tags=model_tags)
+    return render_template(os.path.join('public', 'catalog.jinja'), title='Catalog', main_filters=filters, num_filters=num_filters, search_term=search_term, models=models, model_tags=model_tags, model_paper_years=model_paper_years)
+
+@app.route('/catalog/<model_key>', methods=['GET'])
+def serve_model_page(model_key):
+    con = sqlite3.connect(DATABASE_PATH)
+    cur = con.cursor()
+
+    detail = get_model_detail(con, model_key=model_key)
+    if detail is None or detail['model']['status'] != 'approved':
+        abort(404)
+
+    model_id = detail['model']['model_id']
+
+    # Reuse the catalog's tag builder, then point each tag at the catalog filtered
+    # by that tag's broad group (same behaviour as clicking a tag on a card).
+    tags = get_model_tags(con, cur, [model_id]).get(model_id, [])
+    for tag in tags:
+        tag['url'] = url_for('serve_catalog', **{tag['group_table']: tag['group_id']})
+
+    return render_template(
+        os.path.join('public', 'model.jinja'),
+        title=detail['model']['name'],
+        model=detail['model'],
+        tags=tags,
+        paper=detail['paper'],
+        datasets=detail['datasets'],
+        outputs=detail['outputs'],
+        files=detail['files'],
+    )
+
+@app.route('/catalog/<model_key>/download', methods=['GET'])
+def download_model(model_key):
+    # 1. Query the database for the file location
+    conn = sqlite3.connect(DATABASE_PATH)
+    cursor = conn.cursor()
+    
+    # We target the primary 'weights' file for the model
+    query = """
+        SELECT mf.storage_path
+        FROM model_files mf
+        JOIN models m ON mf.model_id = m.model_id
+        WHERE m.model_key = ? AND mf.file_type = 'weights' AND m.status = 'approved'
+        LIMIT 1
+    """
+    cursor.execute(query, (model_key,))
+    row = cursor.fetchone()
+    conn.close()
+    
+    if not row:
+        abort(404, description="Model weights not found in catalog.")
+        
+    storage_path = row[0]  # e.g., "s3://development/folder/model.pt"
+    
+    # 2. Extract the object key from the storage path
+    parsed_url = urlparse(storage_path)
+    object_key = parsed_url.path.lstrip('/')  # Removes leading slash: "folder/model.pt"
+    
+    # 3. Generate a Pre-signed URL using Boto3
+    s3_client = boto3.client(
+        's3',
+        endpoint_url=BUCKET_ENDPOINT_URL,
+        aws_access_key_id=KEY_ID,
+        aws_secret_access_key=APP_KEY,
+        config=Config(signature_version='s3v4') # <-- CRITICAL FOR B2
+    )
+    
+    try:
+        presigned_url = s3_client.generate_presigned_url(
+            'get_object',
+            Params={
+                'Bucket': BUCKET_NAME,
+                'Key': object_key
+            },
+            ExpiresIn=3600  # URL expires in 1 hour (3600 seconds)
+        )
+        
+        # 4. Redirect the client directly to the Backblaze B2 download link
+        return redirect(presigned_url)
+        
+    except Exception as e:
+        # Log the error internally and return a 500
+        # current_app.logger.error(f"Failed to generate B2 presigned URL: {e}")
+        print(e)
+        abort(500, description="Internal server error while generating download link.")
 
 
+@app.route('/verify/<int:model_id>')
+def verify_model(model_id):
+    conn = sqlite3.connect(DATABASE_PATH)
+    # Allows us to access columns by name (e.g., row['name'])
+    conn.row_factory = sqlite3.Row
+    
+    # Fetch the current model
+    model = conn.execute(
+        'SELECT name, creator_org, license_id, code_url, model_url '
+        'FROM models WHERE model_id = ?', 
+        (model_id,)
+    ).fetchone()
+    
+    if model is None:
+        conn.close()
+        abort(404, description="Model not found")
+
+    license = conn.execute(f'SELECT name FROM licenses WHERE license_id={model['license_id']}').fetchone()[0]
+
+    # Fetch the previous model_id (handling gaps)
+    prev_row = conn.execute(
+        'SELECT MAX(model_id) as prev_id FROM models WHERE model_id < ?', 
+        (model_id,)
+    ).fetchone()
+    prev_id = prev_row['prev_id'] if prev_row else None
+
+    # Fetch the next model_id (handling gaps)
+    next_row = conn.execute(
+        'SELECT MIN(model_id) as next_id FROM models WHERE model_id > ?', 
+        (model_id,)
+    ).fetchone()
+    next_id = next_row['next_id'] if next_row else None
+
+    conn.close()
+    
+    return render_template(
+        'verify.jinja', 
+        model=model, 
+        current_id=model_id,
+        prev_id=prev_id, 
+        next_id=next_id,
+        l=license
+    )
 
 
+# @app.errorhandler(Exception)
+# def handle_http_exception(e):
+#     # pass through HTTP errors
+#     if isinstance(e, HTTPException):
+#         return e
 
+#     # now you're handling non-HTTP exceptions only
+#     return abort(500)
 
-@app.errorhandler(404)
-def page_not_found(e):
-    return render_template(os.path.join('public', '404.jinja')), 404
+@app.errorhandler(HTTPException)
+def handle_exception(e):
+    """Return JSON instead of HTML for HTTP errors."""
+    # start with the correct headers and status code from the error
+    return render_template(os.path.join('public', 'error.jinja'), code=e.code, name=e.name, desc=e.description), e.code

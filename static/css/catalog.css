@@ -38,11 +38,47 @@ form.filters {
     align-items: center;
     justify-content: start;
 
+    position: relative;
+
     flex-direction: column;
     
     /* width: 100%; */
 
     margin: 3px 0;
+}
+.reset-filter-container {
+    position: absolute;
+    top: 0;
+    right: -29px;
+
+    height: 100%;
+
+    border-radius: 2px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* padding-bottom: 1px; */
+    padding: 0 2px 0 2.5px;
+    box-sizing: border-box;
+
+    text-decoration: none;
+    color: black;
+
+    transition: .05s background-color;
+    background-color: transparent;
+
+}
+.reset-filter-container:hover {
+    background-color: var(--light-gray-3);
+}
+.reset-filter-button {
+    font-size: 20px;
+    font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    transform: rotateY(180deg);
+
+    text-decoration: none;
+    color: black;
 }
 
 .filter-container p {
@@ -75,7 +111,8 @@ form.filters {
     font-family: var(--main-font-fam);
     font-weight: 500;
     border-radius: 4px;
-    border: 1.5px solid var(--accent-color);
+    /* border: 1.5px solid var(--accent-color); */
+    border: 1.5px solid var(--light-gray-3);
     padding: 4px 32px 4px 6px;
     box-sizing: border-box;
 }
@@ -104,7 +141,6 @@ form.filters {
 /* #endregion */
 
 /* #region model cards */
-
 .models-container {
     display: flex;
     flex-wrap: wrap;
@@ -114,9 +150,10 @@ form.filters {
     /* display: inline-block; */
 }
 .model-card {
-    background-color: var(--light-gray-2);
-    border-radius: 4px;
-    padding: 16px;
+    background-color: var(--light-gray-1);
+    border: 1.5px solid var(--light-gray-2);
+    border-radius: 6px;
+    padding: 16px 18px;
     width: 440px;
     box-sizing: border-box;
 
@@ -127,6 +164,16 @@ form.filters {
 .model-name {
     margin: 0 0 4px 0;
     font-size: 21px;
+    /* width: 100%; */
+
+}
+
+.model-name a {
+    text-decoration: none;
+}
+
+.model-name a:hover {
+    text-decoration: underline;
 }
 
 .model-meta {
@@ -146,7 +193,8 @@ form.filters {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 10px;
+    margin-bottom: 4px;
+
 }
 .tag-container {
     position: relative;
@@ -205,5 +253,32 @@ form.filters {
     color: var(--dark-gray-1);
 }
 
-
 /* #endregion */
+
+
+.no-models-container {
+    width: 100%;
+    margin-top: 100px;
+    padding-right: 0px;
+    box-sizing: border-box;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+}
+.no-models-symbol {
+    font-size: 60px;
+    /* font-weight: 200; */
+    font-variation-settings: 'FILL' 0, 'wght' 150, 'GRAD' 0, 'opsz' 24;
+    color: var(--accent-color);
+}
+.no-models-container h3 {
+    margin: 15px 0;
+}
+.no-models-container p {
+    max-width: 60%;
+    text-align: center;
+    color: var(--dark-gray-1);
+    margin: 0;
+}

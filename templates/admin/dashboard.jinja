@@ -1,0 +1,219 @@
+{% extends "layout.jinja" %}
+
+{% block extrahead %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block extranav %}
+    <a class="back-to-catalog-link" href="{{ url_for('serve_catalog') }}">
+        <div class="back-to-catalog-arrow-container">
+            <span class="material-symbols-outlined">arrow_back</span>
+        </div>
+        Return to Catalog
+    </a>
+    
+    <form method="post" action="{{ url_for('admin.logout') }}" class="logout-form" style="display: flex; justify-content: center;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {# <button type="submit" class="logout-button">
+            <span class="material-symbols-outlined">logout</span> Log out
+        </button> #}
+        <button class="back-to-catalog-link" type="submit" style="width: unset; margin-left: 0; text-align: left;">
+            <div class="back-to-catalog-arrow-container">
+                <span class="material-symbols-outlined">logout</span>
+            </div>
+            Log Out
+        </button>
+    </form>
+{% endblock %}
+
+{% macro status_badge(status) %}
+    <span class="status-badge status-{{ status }}">{{ status }}</span>
+{% endmacro %}
+
+{% block content %}
+<div class="content admin-page">
+    <h1 class="admin-title">Admin Dashboard</h1>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <section class="admin-section">
+        <h2 class="admin-section-title"><span class="material-symbols-outlined">description</span> Pending submissions ({{ pending|length }})</h2>
+
+        {% if not pending %}
+            <p class="admin-empty-note">No submissions waiting for review.</p>
+        {% endif %}
+
+        {% for detail in pending %}
+            {% set model = detail.model %}
+            {% set new_datasets = detail.datasets | selectattr('status', 'equalto', 'pending') | list %}
+            <div class="pending-card">
+                <div class="pending-card-header">
+                    <div>
+                        <h3>
+                            {{ model.name }}{% if model.version %} <span class="version-badge">v{{ model.version }}</span>{% endif %}
+                            {% if new_datasets %}<span class="dataset-flag-badge"><span class="material-symbols-outlined">flag</span> New dataset proposed</span>{% endif %}
+                        </h3>
+                        <p class="pending-meta">
+                            {%- if model.creator_org %}{{ model.creator_org }}{% endif -%}
+                            {%- if model.date_added %} &CenterDot; submitted {{ model.date_added }}{% endif -%}
+                        </p>
+                    </div>
+                    <button type="button" class="add-button toggle-details-button">
+                        <span class="material-symbols-outlined">expand_more</span> Details
+                    </button>
+                </div>
+
+                <p class="pending-description">{{ model.description }}</p>
+
+                <div class="pending-details">
+                    <div class="pending-detail-grid">
+                        <div><span class="detail-label">Code URL</span><a href="{{ model.code_url }}" target="_blank" rel="noopener noreferrer">{{ model.code_url }}</a></div>
+                        {% if model.model_url %}<div><span class="detail-label">Model URL</span><a href="{{ model.model_url }}" target="_blank" rel="noopener noreferrer">{{ model.model_url }}</a></div>{% endif %}
+                        <div><span class="detail-label">License</span>{{ model.license_name or '—' }}</div>
+                        <div><span class="detail-label">Architecture</span>{{ model.architecture_name or '—' }}{% if model.architecture_detail %} ({{ model.architecture_detail }}){% endif %}</div>
+                        <div><span class="detail-label">Framework</span>{{ model.framework_name or '—' }}</div>
+                        {% if model.num_parameters %}<div><span class="detail-label">Parameters</span>{{ '{:,}'.format(model.num_parameters) }}{% if model.param_count_note %} ({{ model.param_count_note }}){% endif %}</div>{% endif %}
+                        {% if model.submitter_name or model.submitter_email %}
+                            <div><span class="detail-label">Submitted by</span>{{ model.submitter_name or 'Unknown' }}{% if model.submitter_email %} &lt;{{ model.submitter_email }}&gt;{% endif %}</div>
+                        {% endif %}
+                    </div>
+
+                    {% if detail.datasets %}
+                        <p class="pending-subheading">Training &amp; evaluation data</p>
+                        {% for ds in detail.datasets %}
+                            <div class="pending-dataset {{ 'is-new' if ds.status == 'pending' else '' }}">
+                                <p class="pending-dataset-name">
+                                    {% if ds.source_url %}<a href="{{ ds.source_url }}" target="_blank" rel="noopener noreferrer">{{ ds.name }}</a>{% else %}{{ ds.name }}{% endif %}
+                                    {% for role in ds.roles %}<span class="role-badge role-{{ role }}">{{ role }}</span>{% endfor %}
+                                    {% if ds.status == 'pending' %}<span class="dataset-flag-badge"><span class="material-symbols-outlined">flag</span> New &mdash; needs review</span>{% endif %}
+                                </p>
+                                {% if ds.status == 'pending' %}
+                                    <div class="new-dataset-info">
+                                        {% if ds.modality_name %}<p><span class="detail-label">Modality</span>{{ ds.modality_name }}</p>{% endif %}
+                                        {% if ds.notes %}<p><span class="detail-label">Description</span>{{ ds.notes }}</p>{% endif %}
+                                        {% if not ds.source_url %}<p><span class="detail-label">Source</span>Not publicly available</p>{% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if model.training_datasets_raw %}
+                        <p class="pending-subheading">Additional notes</p>
+                        <p class="pending-freetext">{{ model.training_datasets_raw }}</p>
+                    {% endif %}
+
+                    {% if detail.paper %}
+                        <p class="pending-subheading">Publication</p>
+                        <p class="pending-freetext">{{ detail.paper.title }}{% if detail.paper.year %} ({{ detail.paper.year }}){% endif %}{% if detail.paper.authors %}<br>{{ detail.paper.authors }}{% endif %}</p>
+                    {% endif %}
+
+                    {% if detail.outputs %}
+                        <p class="pending-subheading">Outputs &amp; performance</p>
+                        {% for output in detail.outputs %}
+                            <div class="pending-output">
+                                <p class="pending-output-name">{{ output.description or output.task or 'Output' }}
+                                    {% if output.task %}<span class="output-badge">{{ output.task }}</span>{% endif %}
+                                    {% if output.target %}<span class="output-badge target">{{ output.target }}</span>{% endif %}
+                                </p>
+                                {% if output.metrics %}
+                                    <div class="metric-row">
+                                        {% for m in output.metrics %}
+                                            <div class="metric-chip">
+                                                <span class="metric-value">{{ m.value }}</span>
+                                                <span class="metric-name">{{ m.metric }}</span>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="pending-actions">
+                    <form method="post" action="{{ url_for('admin.approve_model', model_id=model.model_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="approve-button">
+                            <span class="material-symbols-outlined">check_small</span> Approve
+                        </button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.reject_model', model_id=model.model_id) }}" class="reject-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="text" name="reason" placeholder="Reason for rejection (optional)">
+                        <button type="submit" class="reject-button">
+                            <span class="material-symbols-outlined">close_small</span> Reject
+                        </button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    </section>
+
+    <section class="admin-section">
+        <h2 class="admin-section-title"><span class="material-symbols-outlined">folder_data</span> All models ({{ all_models|length }})</h2>
+        <table class="all-models-table">
+            <thead>
+                <tr><th>Model</th><th class="center-cell">License</th><th class="center-cell">Status</th><th class="center-cell">Links</th><th class="center-cell">Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for m in all_models %}
+                    <tr>
+                        <td class="name-cell">
+                        <div class="name-cell-content">
+                            {% if m.status == 'approved' or m.status == 'hidden' %}
+                                <a href="{{ url_for('serve_model_page', model_key=m.model_key) }}" target="_blank" rel="noopener noreferrer">{{ m.name }}</a>
+                            {% else %}
+                                <span>{{ m.name }}</span>
+                            {% endif %}
+                            {% if m.creator_org %}<span class="org-subtext">{{ m.creator_org }}</span>{% endif %}
+                        </div>
+                        </td>
+                        <td class="center-cell">{{ m.license_name or '—' }}</td>
+                        <td class="center-cell">{{ status_badge(m.status) }}</td>
+                        <td class="links-cell">
+                        <div class="links-cell-content">
+                            <span class="link-indicator {{ 'present' if m.code_url else '' }}" title="{{ 'Code source linked' if m.code_url else 'No code source' }}">
+                                <a href="{{ m.code_url if m.code_url else '' }}" style="height: 18px;" target="_blank"><span class="material-symbols-outlined">code</span></a>
+                            </span>
+                            <span class="link-indicator {{ 'present' if m.model_url else '' }}" title="{{ 'Model source linked' if m.model_url else 'No model source' }}">
+                                <a href="{{ m.model_url if m.model_url else '' }}" style="height: 18px;" target="_blank"><span class="material-symbols-outlined">file_copy</span></a>
+                            </span>
+                            <span class="link-indicator {{ 'present' if m.file_count else '' }}" title="{{ m.file_count ~ ' file(s) uploaded' if m.file_count else 'No files uploaded' }}">
+                                <span class="material-symbols-outlined">folder_data</span>{% if m.file_count %} {{ m.file_count }}{% endif %}
+                            </span>
+                        </div>
+                        </td>
+                        <td class="all-models-actions">
+                            {% if m.status in ('approved', 'hidden') %}
+                                <form method="post" action="{{ url_for('admin.toggle_hidden', model_id=m.model_id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="add-button">
+                                        <span class="material-symbols-outlined">{{ 'visibility' if m.status == 'hidden' else 'visibility_off' }}</span>
+                                        {{ 'Unhide' if m.status == 'hidden' else 'Hide' }}
+                                    </button>
+                                </form>
+                            {% endif %}
+                            <button type="button" class="add-button toggle-upload-button">
+                                <span class="material-symbols-outlined">upload</span> Upload file
+                            </button>
+                            <form method="post" action="{{ url_for('admin.upload_file', model_id=m.model_id) }}" enctype="multipart/form-data" class="upload-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="file" name="file" required>
+                                <button type="submit" class="add-button">Upload</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+<script src="{{ url_for('static', filename='js/admin_manager.js') }}"></script>
+{% endblock %}
