@@ -126,6 +126,8 @@
     color: var(--dark-gray-1);
     text-transform: uppercase;
     letter-spacing: 0.03em;
+
+    margin-bottom: -1px;
 }
 
 .criteria-list {
@@ -164,7 +166,10 @@
     margin-bottom: 0;
 }
 .field-label {
-    display: block;
+    position: relative;
+    display: flex;
+    gap: 8px;
+    align-items: center;
     margin-bottom: 5px;
     font-size: 12.5px;
     font-weight: 600;
@@ -422,4 +427,74 @@ input:disabled {
     .content.submit-page {
         padding: 40px 24px;
     }
+}
+
+.help-hover-container {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin: -2px 0 0px -1px;
+}
+
+.submit-links-help {
+    font-size: 16px;
+    font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 24;
+    padding: 1px;
+
+    color: var(--accent-color);
+
+    cursor: help;
+}
+
+
+.model-tag-hover-indicator {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+
+    width: max-content;
+    max-width: 240px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    opacity: 0;
+    pointer-events: none;
+
+    transition: opacity .1s ease-out, bottom .1s ease-out;
+    transition-delay: 50ms;
+
+    z-index: 200;
+}
+.model-tag-hover-indicator p {
+    font-size: 10px;
+    line-height: 1.45;
+    background-color: var(--light-gray-3);
+
+    font-weight: 500;
+
+    text-wrap: wrap;
+
+    width: max-content;
+    max-width: 240px;
+    height: auto;
+    margin: 0;
+
+    padding: 6px 9px;
+    border-radius: 4px;
+
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.313);
+    text-align: center;
+}
+.model-tag-hover-indicator p b {
+    font-weight: 650;
+}
+
+.submit-links-help:hover ~ .model-tag-hover-indicator {
+    opacity: 1;
+    bottom: calc(100% + 12px);
+    /* transition-delay: 30ms; */
 }

@@ -33,7 +33,7 @@
         <div class="model-header-main">
             <div class="model-title-row">
                 <h1 class="model-title">{{ model.name }}</h1>
-                {# {% if model.version %}<span class="version-badge">v{{ model.version }}</span>{% endif %} #}
+                {% if model.version %}<span class="version-badge">{{ model.version }}</span>{% endif %}
             </div>
 
             <p class="model-org">

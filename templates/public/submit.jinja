@@ -35,6 +35,7 @@
             <li>Downloadable model weights (e.g. <code>.pt</code>, <code>.pb</code>, <code>.onnx</code>) and a reproducible inference script &mdash; not a proprietary or API-only model.</li>
             <li>An explicit open-source or research-use-only license.</li>
             <li>Not raw patient datasets, live clinical APIs, or general (non-cardiovascular) medical AI.</li>
+            <li style="margin-bottom: 0;">A single model (only one set of weights). If you have multiple versions of the same model, please only submit the one you think would be most useful to other researchers.</li>
         </ul>
     </section>
 
@@ -64,7 +65,7 @@
                     <input type="text" name="version" placeholder="e.g. v1.0">
                 </label>
                 <label class="field">
-                    <span class="field-label">Creator / organization</span>
+                    <span class="field-label">Creator / organization *</span>
                     <input type="text" name="creator_org" placeholder="e.g. Broad Institute">
                 </label>
             </div>
@@ -85,7 +86,16 @@
                 <span>Model files are hosted at the same URL as the code</span>
             </label>
             <label class="field">
-                <span class="field-label">Model files URL</span>
+                <span class="field-label">Model files URL *
+                    <div class="help-hover-container">
+                        <span class="material-symbols-outlined submit-links-help">help</span>
+                        <div class="model-tag-hover-indicator"><p>
+                            <b>Please link to the repository or location your model weights are stored, such as a GitHub or Hugging Face repo, Zenodo page, or Google Drive folder.</b>
+                            If your model is stored in a place with other models, link to the directory/page with only your model.
+                            If it is stored somewhere that only includes your model (multiple versions are fine), you can just link to there.
+                        </p></div>
+                    </div> 
+                </span>
                 <input type="url" name="model_url" id="model_url" placeholder="https://huggingface.co/...">
             </label>
         </section>
@@ -148,7 +158,7 @@
 
         <section class="form-card">
             <h2 class="form-card-title"><span class="material-symbols-outlined">database</span> Training &amp; evaluation data</h2>
-            <p class="form-card-subtitle">Select the dataset(s) used to train or evaluate this model, and what each was used for. Choose "Other" if a dataset isn't listed &mdash; it'll be flagged for the catalog team to review.</p>
+            <p class="form-card-subtitle">Select the dataset(s) used to train or evaluate this model, and what each was used for. Choose "Other" if a dataset isn't listed, it'll be flagged for the catalog team to review.</p>
             <div id="datasets-container"></div>
             <button type="button" class="add-button" id="add-dataset-button">
                 <span class="material-symbols-outlined">add</span> Add another dataset

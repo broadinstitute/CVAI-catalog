@@ -7,7 +7,7 @@
 
     document.querySelectorAll('.toggle-upload-button').forEach(function (button) {
         button.addEventListener('click', function () {
-            const form = button.nextElementSibling;
+            const form = button.parentElement.nextElementSibling;
             form.classList.toggle('expanded');
         });
     });

@@ -67,7 +67,7 @@ def logout():
     return redirect(url_for('admin.login'))
 
 
-@admin_bp.route('/')
+@admin_bp.route('')
 @login_required
 def dashboard():
     con = get_connection()
@@ -78,7 +78,7 @@ def dashboard():
     pending = [get_model_detail(con, model_id=mid) for mid in pending_ids]
 
     cur.execute(
-        "SELECT m.model_id, m.name, m.creator_org, m.status, m.date_added, m.model_key, "
+        "SELECT m.model_id, m.name, m.version, m.creator_org, m.status, m.date_added, m.model_key, "
         "       m.code_url, m.model_url, l.name AS license_name, "
         "       (SELECT COUNT(*) FROM model_files mf WHERE mf.model_id = m.model_id) AS file_count "
         "FROM models m LEFT JOIN licenses l ON m.license_id = l.license_id "

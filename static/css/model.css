@@ -103,6 +103,7 @@
     font-weight: 700;
     line-height: 1.15;
 }
+
 .version-badge {
     font-size: 12px;
     font-weight: 600;
@@ -111,6 +112,7 @@
     padding: 3px 9px;
     border-radius: 100px;
     white-space: nowrap;
+    transform: translate(3px, -4px);
 }
 
 .model-org {

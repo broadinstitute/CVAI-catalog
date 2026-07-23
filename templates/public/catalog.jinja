@@ -110,7 +110,7 @@
                     <h4 class="model-name"><a href="/catalog/{{ model.model_key }}" style="color: inherit;">{{ model.name }}</a></h4>
                     <p class="model-meta">
                         {%- if model.creator_org %}{{ model.creator_org }}{% endif -%}
-                        {# {%- if model.version %} &CenterDot; v{{ model.version }}{% endif -%} #}
+                        {%- if model.version %} &CenterDot; v{{ model.version }}{% endif -%}
                         {%- if model.num_parameters %}{%- if model.creator_org %} &CenterDot; {% endif -%}{{ '{:,}'.format(model.num_parameters) }} params{% endif -%}
                         {%- if model_paper_years.get(model.model_id) %}{%- if model.creator_org or model.num_parameters %} &CenterDot; {% endif -%}{{ model_paper_years.get(model.model_id) }}{% endif -%}
                     </p>

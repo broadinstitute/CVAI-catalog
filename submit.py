@@ -190,17 +190,21 @@ def submit_model():
 
     name = form.get('name', '').strip()
     description = form.get('description', '').strip()
-    code_url = form.get('code_url', '').strip()
-    license_id = to_int_or_none(form.get('license_id'))
+    creator_org = form.get('creator_org', '').strip() or None
+    
     confirmed = form.get('confirm_criteria') == 'on'
+    
+    code_url = form.get('code_url', '').strip()
+    model_url = code_url if form.get('same_source') == 'on' else (form.get('model_url', '').strip() or None)
+    
+    license_id = to_int_or_none(form.get('license_id'))
 
-    if not (name and description and code_url and license_id and confirmed):
+
+
+    if not (name and description and creator_org and code_url and model_url and license_id and confirmed):
         abort(400, description='Please fill in all required fields and confirm the acceptance criteria.')
 
-    creator_org = form.get('creator_org', '').strip() or None
     version = form.get('version', '').strip() or None
-
-    model_url = code_url if form.get('same_source') == 'on' else (form.get('model_url', '').strip() or None)
 
     architecture_id = to_int_or_none(form.get('architecture_id'))
     architecture_detail = form.get('architecture_detail', '').strip() or None
