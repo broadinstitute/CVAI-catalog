@@ -40,7 +40,7 @@ def serve_home():
 
     stats = {
         'Unique Modalities': modality_count,
-        'Downloadable Models': model_count,
+        'Public Models': model_count,
         'Different Targets': target_count
     }
     return render_template(os.path.join('public', 'index.jinja'), title='Home', homepage_stats=stats)
@@ -182,6 +182,17 @@ def serve_catalog():
         search_term = request.args['search_term']
     except KeyError:
         search_term = ''
+        
+    try:
+        availability = request.args['availability']
+        if availability in ['0', '1', '2']:
+            availability = int(availability)
+        else:
+            availability = 0
+    except KeyError:
+        availability = 0
+
+    
 
     # print(filters[i])
 
@@ -196,6 +207,25 @@ def serve_catalog():
 
     models = search_db(con, cur, query_filters)
     # print(models)
+
+    models_availability_filtered = []
+
+    print('a:', availability)
+
+    for model in models:
+        if availability == 1 and not model['code_url']:
+            print('skipped', model['name'])
+            continue
+        elif availability == 2 and not (model['code_url'] and model['model_url']):
+            print('skipped', model['name'])
+            continue
+
+        models_availability_filtered.append(model)
+
+    print(f'total models: {len(models)}    avail filtered models: {len(models_availability_filtered)}')
+
+    models = models_availability_filtered
+            
 
     # Tags/paper years must be gathered before scoring/sorting below, since the
     # tags feed into the search score itself (and get reordered to match afterward).
@@ -251,6 +281,8 @@ def serve_catalog():
     else:
         models_searched_for = models
 
+    
+
     # print(models[0])
 
     # Clicking a tag should re-filter by that tag's category while keeping every other
@@ -260,7 +292,7 @@ def serve_catalog():
             tag_args = {**current_args, tag['group_table']: tag['group_id']}
             tag['url'] = url_for('serve_catalog', **tag_args)
 
-    return render_template(os.path.join('public', 'catalog.jinja'), title='Catalog', main_filters=filters, num_filters=num_filters, search_term=search_term, models=models, model_tags=model_tags, model_paper_years=model_paper_years)
+    return render_template(os.path.join('public', 'catalog.jinja'), title='Catalog', main_filters=filters, num_filters=num_filters, search_term=search_term, availability=availability, models=models, model_tags=model_tags, model_paper_years=model_paper_years)
 
 @app.route('/catalog/<model_key>', methods=['GET'])
 def serve_model_page(model_key):

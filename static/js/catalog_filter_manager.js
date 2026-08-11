@@ -1,13 +1,92 @@
 document.addEventListener('DOMContentLoaded', () => {
     console.log('hi')
+    console.log(window.innerWidth)
     filters = document.getElementsByClassName('filter')
 
     form = document.getElementById('filters-form')
 
     for (i = 0; i < filters.length; i++) {
         filter = filters[i]
-        filter.addEventListener('change', () => {
-            form.submit()
+        filter.addEventListener('change', (e) => {
+            if (window.innerWidth >= 900) {
+                // this is to check if the screen is small,
+                // therefore the filters show as a full page popup. 
+                // we only want to trigger the submit when that
+                // popup is closed, which is done below
+                form.submit()
+            } else {
+                target = e.currentTarget
+                val = target.value
+                console.log(val)
+
+                if (val != 0) {
+                    console.log(target.id)
+                    resetButton = document.getElementById('reset-button-' + target.id)
+                    console.log('reset-button-' + target.id)
+                    resetButton.style.display = 'flex'
+                    // resetButton.href = '#'
+                }
+            }
         })
     }
+
+    console.log(document.getElementById('reset-button-modality'))
+
+    radios = document.getElementsByClassName('availability-radio')
+
+    for (i = 0; i < radios.length; i++) {
+        radios[i].addEventListener('change', (e) => {
+            if (e.currentTarget.checked && window.innerWidth >= 900) {
+                form.submit()
+            }
+        })
+    }
+
+
+    // button to show/hide mobile menu
+    menuButton = document.getElementsByClassName('open-filters-menu-button-container')[0]
+    menuButton.addEventListener('click', () => {
+        sidebar = document.getElementsByClassName('sidebar')[0]
+        if (sidebar.classList.contains('visible')) { 
+            // if we're closing the popup, submit filters form
+            document.getElementById('filters-form').submit()
+        } else {
+            sidebar.classList.add('visible')
+        }
+    })
+
+    resetButtons = document.getElementsByClassName('reset-filter-container')
+    for (i = 0; i < resetButtons.length; i++) {
+        resetButtons[i].addEventListener('click', (e) => {
+            if (window.innerWidth < 900) {
+                e.preventDefault()
+
+                tar = e.currentTarget
+                id = tar.id.replace('reset-button-', '')
+
+                select = document.getElementById(id)
+                select.value = 0
+
+                tar.style.display = 'none'
+            }
+        })
+    }
+
+    document.getElementsByClassName('submit-filters-button')[0].addEventListener('click', () => {
+        document.getElementById('filters-form').submit()
+    })
 })
+
+// document.addEventListener('resize', () => {
+//     if (window.innerWidth < 900) {
+//         resetButtons = document.getElementsByClassName('reset-filter-container')
+//         for (i = 0; i < resetButtons.length; i++) {
+//             resetButtons[i].href = '#'
+//         }
+//     } else {
+//         resetButtons = document.getElementsByClassName('reset-filter-container')
+//         for (i = 0; i < resetButtons.length; i++) {
+//             resetButtons[i].href = '#'
+//         }
+//     }
+// })

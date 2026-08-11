@@ -44,12 +44,22 @@ body {
 
     display: flex;
     flex-direction: column;
-    align-items: start;
+    align-items: center;
     justify-content: start;
 
     background-color: var(--light-gray-1);
     border-right: 1.5px solid var(--light-gray-2);
+
+    z-index: 100;
 }
+.extranav-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: start;
+    width: 100%;
+}
+
 
 .site-title {
     width: 100%;
@@ -68,6 +78,7 @@ body {
     text-decoration: none;
 }
 .site-title p {
+    position: relative;
     font-size: 12px;
     font-weight: 500;
     
@@ -114,4 +125,99 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+
+.mobile-navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+
+    box-sizing: border-box;
+
+    z-index: 200;
+
+    display: none;
+    align-items: center;
+    justify-content: start;
+
+    height: 48px;
+    padding: 6px 6px 6px 18px;
+    gap: 8px;
+
+    background-color: var(--light-gray-1);
+    border-bottom: 1.5px solid var(--light-gray-2);
+
+    font-size: 20px;
+
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.083);
+}
+.mobile-navbar h3, .mobile-navbar h4 {
+    margin: 0;
+}
+.mobile-navbar h3 {
+    font-size: 20px;
+}
+.mobile-navbar h4 {
+    font-size: 16px;
+    margin-top: 2px;
+}
+.mobile-navbar a {
+    color: black;
+    text-decoration: none;
+}
+.open-filters-menu-button-container {
+    height: 100%;
+    aspect-ratio: 1;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+}
+.open-filters-menu-button {
+    font-size: 30px !important;
+    color: var(--accent-color);
+}
+
+/* .active-link {
+    text-decoration: underline !important;
+    text-decoration-color: var(--accent-color);
+    color: var(--accent-color) !important;
+} */
+
+
+@media (max-width: 899px) {
+    .sidebar {
+        width: 100%;
+        padding-top: 100px;
+        opacity: 0;
+        pointer-events: none;
+        overflow-y: visible;
+    }
+    .extranav-container {
+        overflow-y: scroll;
+    }
+    .sidebar.visible {
+        opacity: 1;
+        pointer-events: all;
+    }
+    .content-container {
+        margin-left: 0;
+        margin-top: 64px;
+        width: 100%;
+    }
+
+    .mobile-navbar {
+        display: flex;
+    }
+    .site-title {
+        display: none;
+    }
+
+    .sidebar.visible ~ .content-container {
+        pointer-events: none;
+    }
 }

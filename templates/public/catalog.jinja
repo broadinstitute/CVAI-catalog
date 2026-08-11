@@ -9,14 +9,41 @@
         <div class="filters-form-containers">
             <div class="searchbar-container">
                 <input type="text" name="search_term" id="filter-searchbar" placeholder="Search for a model..." value="{{ search_term }}" autocomplete="off">
-                <button class="clear-searchbar" type="button" onclick="if (document.getElementById('filter-searchbar').value != '') { document.getElementById('filter-searchbar').value = ''; document.getElementById('filters-form').submit()}">
+                <button class="clear-searchbar" type="button" onclick="if (document.getElementById('filter-searchbar').value != '') { document.getElementById('filter-searchbar').value = ''; if (window.innerWidth >= 900) {document.getElementById('filters-form').submit()}}">
                     <span class="material-symbols-outlined">
                         close_small
                     </span>
                 </button>
             </div>
+            <h4>Model Availability</h4>
+            <div class="availability-select-container">
+                <div class="availability-select">
+                    <input {{ 'checked' if availability == 0 else '' }} class="availability-radio" type="radio" name="availability" value="0" id="availability-all" style="display: none;">
+                    <label for="availability-all" class="availability-label">
+                        <span class="material-symbols-outlined" style="font-size: 20px;">file_copy</span>
+                        All Models
+                    </label>
+
+                    {# comment this below input out to hide the "code public" option in the availability filter  #}
+
+                    <input {{ 'checked' if availability == 1 else '' }} class="availability-radio" type="radio" name="availability" value="1" id="availability-codeopen" style="display: none;">
+                    <label for="availability-codeopen" class="availability-label">
+                        <span class="material-symbols-outlined">code</span>
+                        Code Public
+                    </label>
+
+                    <input {{ 'checked' if availability == 2 else '' }} class="availability-radio" type="radio" name="availability" value="2" id="availability-opensource" style="display: none;">
+                    <label for="availability-opensource" class="availability-label">
+                        <span class="material-symbols-outlined" style="transform: rotate(0deg);">graph_1</span>
+                        Weights Public
+                    </label>
+                </div>
+            </div>
             <h4>Model Filters</h4>
-            <p style="margin: 0 0 8px 0; font-size: 10px; color: var(--dark-gray-1); font-weight: 430;">{{ num_filters }} applied{%- if num_filters != 'No filters' %}&nbsp;&nbsp;&CenterDot;&nbsp;&nbsp;<a href="/catalog?search_term={{ search_term }}" style="text-decoration: underline; color: var(--dark-gray-1);">Clear all filters</a>{% endif -%}</p>
+            <p style="margin: 0 0 8px 0; font-size: 10px; color: var(--dark-gray-1); font-weight: 430;" class="clear-filters-text">
+                {{ num_filters }} applied
+                {%- if num_filters != 'No filters' %}&nbsp;&nbsp;&CenterDot;&nbsp;&nbsp;<a href="/catalog?search_term={{ search_term }}&availability={{ availability }}" style="text-decoration: underline; color: var(--dark-gray-1);">Clear all filters</a>{% endif -%}
+            </p>
             <div class="filters-container">
                 {% for main_filter in main_filters %}
                     {% if not main_filter[2] %}
@@ -31,11 +58,10 @@
                                 {% endfor %}
                                 
                             </select>
-                            {% if main_filter[6] %}
-                                <a href="{{ main_filter[6] }}" class="reset-filter-container">
-                                    <span class="material-symbols-outlined reset-filter-button">refresh</span>
-                                </a>
-                            {% endif %}
+                            
+                            <a href="{{ main_filter[6] }}" class="reset-filter-container" id="reset-button-{{ main_filter[0] }}" {{ 'style="display: none"' if not main_filter[6] else '' }}>
+                                <span class="material-symbols-outlined reset-filter-button">refresh</span>
+                            </a>
                         </div>
                     {% else %}
                         <div class="filter-container">
@@ -55,6 +81,14 @@
                         }
                     </style>
                 {% endfor %}
+                <div class="submit-filters-button" style="margin-bottom: 16px;">
+                        Submit Filters 
+                        <div class="submit-filters-arrow-container">
+                            <span class="material-symbols-outlined">arrow_forward</span>
+                        </div>
+
+                    {# </div> #}
+                </div>
             </div>
         </div>
     </form>
@@ -107,13 +141,36 @@
         <div class="models-container">
             {% for model in models %}
                 <div class="model-card">
-                    <h4 class="model-name"><a href="/catalog/{{ model.model_key }}" style="color: inherit;">{{ model.name }}</a></h4>
-                    <p class="model-meta">
-                        {%- if model.creator_org %}{{ model.creator_org }}{% endif -%}
-                        {%- if model.version %} &CenterDot; v{{ model.version }}{% endif -%}
-                        {%- if model.num_parameters %}{%- if model.creator_org %} &CenterDot; {% endif -%}{{ '{:,}'.format(model.num_parameters) }} params{% endif -%}
-                        {%- if model_paper_years.get(model.model_id) %}{%- if model.creator_org or model.num_parameters %} &CenterDot; {% endif -%}{{ model_paper_years.get(model.model_id) }}{% endif -%}
-                    </p>
+                    <div class="model-header">
+                        <div class="model-header-text">
+                            <h4 class="model-name"><a href="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}" style="color: inherit;">{{ model.name }}</a></h4>
+                            <p class="model-meta">
+                                {%- if model.creator_org %}{{ model.creator_org }}{% endif -%}
+                                {%- if model.version %} &CenterDot; {{ model.version }}{% endif -%}
+                                {%- if model.num_parameters %}{%- if model.creator_org %} &CenterDot; {% endif -%}{{ '{:,}'.format(model.num_parameters) }} params{% endif -%}
+                                {%- if model_paper_years.get(model.model_id) %}{%- if model.creator_org or model.num_parameters %} &CenterDot; {% endif -%}{{ model_paper_years.get(model.model_id) }}{% endif -%}
+                            </p>
+                        </div>
+                        <div class="model-header-icons">
+                            {% if model.model_url %}
+                                <div class="model-icon-container">
+                                    <span class="material-symbols-outlined model-icon">graph_1</span>
+                                    <div class="model-icon-hover-indicator"><p>Code & model weights public</p></div>
+                                </div>
+                            {% elif model.code_url %}
+                                <div class="model-icon-container">
+                                    <span class="material-symbols-outlined model-icon">code</span>
+                                    <div class="model-icon-hover-indicator"><p>Training code public</p></div>
+                                </div>
+                            {% else %}
+                                <div class="model-icon-container">
+                                    <span class="material-symbols-outlined model-icon">lock</span>
+                                    <div class="model-icon-hover-indicator"><p>Code & model weights private</p></div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
                     {% if model.description %}
                         <p class="model-description">{{ model.description }}</p>
                     {% endif %}

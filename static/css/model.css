@@ -328,6 +328,8 @@
     background-color: var(--light-gray-2);
     color: var(--dark-gray-1);
 
+    white-space: nowrap;
+
     /* box-shadow: 0 0 3px rgba(0, 0, 0, 0.072); */
 }
 .license-badge .material-symbols-outlined {
@@ -427,6 +429,8 @@
     letter-spacing: 0.03em;
     padding: 2px 8px;
     border-radius: 100px;
+
+    white-space: nowrap;
 }
 .role-train {
     background-color: color-mix(in srgb, #6c7ec2 22%, var(--light-gray-2));

@@ -1,6 +1,5 @@
 .back-to-catalog-link {
     width: 70%;
-    margin-left: 15%;
     /* border: 1.5px solid color-mix(in srgb, var(--accent-color) 100%, black); */
     padding: 10px 14px 10px 40px;
     box-sizing: border-box;
@@ -236,7 +235,7 @@ input[type="file"] {
 /* ===== logout button in sidebar ===== */
 .logout-form {
     width: 70%;
-    margin: 8px 0 0 15%;
+    margin: 8px 0 0;
 }
 .logout-button {
     width: 100%;
@@ -357,6 +356,8 @@ input[type="file"] {
     background-color: color-mix(in srgb, var(--accent-color) 20%, var(--light-gray-2));
     color: var(--dark-accent-color);
     vertical-align: middle;
+
+    white-space: nowrap;
 }
 .dataset-flag-badge .material-symbols-outlined {
     font-size: 13px;
@@ -401,6 +402,8 @@ input[type="file"] {
     letter-spacing: 0.02em;
     padding: 2px 7px;
     border-radius: 100px;
+
+    white-space: nowrap;
 }
 .role-train {
     background-color: color-mix(in srgb, #6c7ec2 22%, var(--light-gray-2));
@@ -436,6 +439,8 @@ input[type="file"] {
     background-color: var(--light-gray-2);
     color: var(--dark-gray-1);
     margin-left: 6px;
+
+    white-space: nowrap;
 }
 .output-badge.target {
     background-color: color-mix(in srgb, #c8825e 20%, var(--light-gray-2));
@@ -589,6 +594,8 @@ input[type="file"] {
     border-radius: 100px;
     background-color: var(--light-gray-2);
     color: var(--dark-gray-1);
+
+    white-space: nowrap;
 }
 .status-badge.status-approved {
     background-color: color-mix(in srgb, #7cb06d 22%, var(--light-gray-2));

@@ -5,7 +5,7 @@
 {% endblock %}
 
 {% block extranav %}
-    <a class="back-to-catalog-link" href="{{ url_for('serve_catalog') }}">
+    <a class="back-to-catalog-link" href="{{ url_for('serve_catalog') }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}">
             <div class="back-to-catalog-arrow-container">
                 <span class="material-symbols-outlined">arrow_back</span>
             </div>
@@ -62,7 +62,8 @@
                     - ideally, we host model file and link to code
                     - if model file was too big, we link to model file source and code
                     - if model weights can't be found/not public, link to code source
-                        and have a note saying it's not public
+                        and paper, and have a note saying it's not public
+                    - if weights and code not public, link to paper with note
              #}
 
             {% if files %} {# always takes priority #}
@@ -85,11 +86,22 @@
                     View code{{ ' & weights' if model.model_url == model.code_url and model.model_url else ''}}
                     {# <span class="material-symbols-outlined external-arrow">open_in_new</span> #}
                 </a>
+                
+
             {% endif %}
             
             {# {{ model.model_url }} #}
-            {% if not model.model_url and not files %}
+            {% if not model.model_url and not files and model.code_url %}
                 <p class="files-note">Model weights not public. Contact creators for more information.</p>
+            {% endif %}
+
+            {% if not model.model_url and not files and not model.code_url %}
+                <a class="download-button" href="{{ paper.url }}" target="_blank" rel="noopener noreferrer">
+                    <span class="material-symbols-outlined">description</span>
+                    View paper
+                    {# <span class="material-symbols-outlined external-arrow">open_in_new</span> #}
+                </a>
+                <p class="files-note">Training code and model weights not public. Contact creators for more information.</p>
             {% endif %}
             {# {% if files %}
                 <p class="files-note">

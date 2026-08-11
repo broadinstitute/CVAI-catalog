@@ -1,6 +1,5 @@
 .back-to-catalog-link {
     width: 70%;
-    margin-left: 15%;
     /* border: 1.5px solid color-mix(in srgb, var(--accent-color) 100%, black); */
     padding: 10px 14px 10px 40px;
     box-sizing: border-box;
@@ -423,7 +422,7 @@ input:disabled {
     padding: 11px 24px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 899px) {
     .content.submit-page {
         padding: 40px 24px;
     }

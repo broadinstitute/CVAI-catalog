@@ -73,7 +73,7 @@
 
                 <div class="pending-details">
                     <div class="pending-detail-grid">
-                        <div><span class="detail-label">Code URL</span><a href="{{ model.code_url }}" target="_blank" rel="noopener noreferrer">{{ model.code_url }}</a></div>
+                        {% if model.code_url %}<div><span class="detail-label">Code URL</span><a href="{{ model.code_url }}" target="_blank" rel="noopener noreferrer">{{ model.code_url }}</a></div>{% endif %}
                         {% if model.model_url %}<div><span class="detail-label">Model URL</span><a href="{{ model.model_url }}" target="_blank" rel="noopener noreferrer">{{ model.model_url }}</a></div>{% endif %}
                         <div><span class="detail-label">License</span>{{ model.license_name or '—' }}</div>
                         <div><span class="detail-label">Architecture</span>{{ model.architecture_name or '—' }}{% if model.architecture_detail %} ({{ model.architecture_detail }}){% endif %}</div>
@@ -181,10 +181,10 @@
                         <td class="links-cell">
                         <div class="links-cell-content">
                             <span class="link-indicator {{ 'present' if m.code_url else '' }}" title="{{ 'Code source linked' if m.code_url else 'No code source' }}">
-                                <a href="{{ m.code_url if m.code_url else '' }}" style="height: 18px;" target="_blank"><span class="material-symbols-outlined">code</span></a>
+                                <a {{ 'href="' ~ m.code_url ~ '"' if m.code_url else '' }} style="height: 18px;" target="_blank"><span class="material-symbols-outlined">code</span></a>
                             </span>
                             <span class="link-indicator {{ 'present' if m.model_url else '' }}" title="{{ 'Model source linked' if m.model_url else 'No model source' }}">
-                                <a href="{{ m.model_url if m.model_url else '' }}" style="height: 18px;" target="_blank"><span class="material-symbols-outlined">file_copy</span></a>
+                                <a {{ 'href="' ~ m.model_url ~ '"' if m.model_url else '' }} style="height: 18px;" target="_blank"><span class="material-symbols-outlined">file_copy</span></a>
                             </span>
                             <span class="link-indicator {{ 'present' if m.file_count else '' }}" title="{{ m.file_count ~ ' file(s) uploaded' if m.file_count else 'No files uploaded' }}">
                                 <span class="material-symbols-outlined">folder_data</span>{% if m.file_count %} {{ m.file_count }}{% endif %}

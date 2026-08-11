@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,arrow_back,arrow_forward,calendar_month,category,check_small,close,close_small,code,database,description,download,expand_more,file_copy,filter_alt,flag,folder_data,gavel,heart_broken,help,lock,logout,memory,monitoring,north_east,open_in_new,public,refresh,science,upload,verified,visibility,visibility_off" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,arrow_back,arrow_forward,calendar_month,category,check_small,close,close_small,code,database,description,download,expand_more,file_copy,filter_alt,flag,folder_data,gavel,graph_1,heart_broken,help,home,lock,logout,memory,monitoring,north_east,open_in_new,public,refresh,science,tune,upload,verified,visibility,visibility_off" />
 
     <title>{{ title }} - CVAI Catalog</title>
 
@@ -18,13 +18,26 @@
     {% endblock %}
 </head>
     <body>
+        {# small navbar for small screens. has a button to filter  #}
+        <div class="mobile-navbar">
+            
+            <h3><a href="/"  class="{{ 'active-link' if request.path == '/' else '' }}">CVAI Catalog</a></h3> &centerdot;
+            <h4><a href="/catalog" class="{{ 'active-link' if request.path == '/catalog' else '' }}">View Catalog</a></h4>
+            <div style="flex: 1;"></div>
+            <div class="open-filters-menu-button-container">
+                <span class="material-symbols-outlined open-filters-menu-button" {{ 'style="display: none;"' if request.path != '/catalog' }}>tune</span>
+            </div>
+        </div>
+
         <div class="sidebar">
             <div class="site-title">
                 <h3><a href="/">CVAI Catalog</a></h3>
                 <p>A collection of open-source <span class="site-subtitle-bolder">cardiovascular artificial intelligence</span> models</p>
             </div>
-            {% block extranav %}
-            {% endblock %}
+            <div class="extranav-container">
+                {% block extranav %}
+                {% endblock %}
+            </div>
             <div class="bottom-sidebar">
                 <p>Developed by...</p>
                 <p>&copy; 2026 Broad Institute</p>
