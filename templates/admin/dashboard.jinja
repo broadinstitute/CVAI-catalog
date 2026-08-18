@@ -70,6 +70,7 @@
                 </div>
 
                 <p class="pending-description">{{ model.description }}</p>
+                <p class="pending-description">{{ model.admin_notes }}</p>
 
                 <div class="pending-details">
                     <div class="pending-detail-grid">
@@ -111,7 +112,7 @@
 
                     {% if detail.paper %}
                         <p class="pending-subheading">Publication</p>
-                        <p class="pending-freetext">{{ detail.paper.title }}{% if detail.paper.year %} ({{ detail.paper.year }}){% endif %}{% if detail.paper.authors %}<br>{{ detail.paper.authors }}{% endif %}</p>
+                        <p class="pending-freetext">{% if detail.paper.url %}<a href="{{ detail.paper.url }}" style="color: var(--accent-color)" target="_blank">{% endif %}{{ detail.paper.title }}{% if detail.paper.url %}</a>{% endif %}{% if detail.paper.year %} ({{ detail.paper.year }}){% endif %}{% if detail.paper.authors %}<br>{{ detail.paper.authors }}{% endif %}</p>
                     {% endif %}
 
                     {% if detail.outputs %}

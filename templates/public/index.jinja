@@ -14,11 +14,20 @@
 
         {# </div> #}
     </a>
-    <a class="view-models-link" href="{{ url_for('submit.submit_form') }}">
+    <a class="view-models-link" href="{{ url_for('submit.submit_form') }}" style="margin-bottom: 16px;">
         {# <div class="view-models-link-text-container"> #}
             Submit a Model 
             <div class="view-models-arrow-container">
                 <span class="material-symbols-outlined">upload</span>
+            </div>
+
+        {# </div> #}
+    </a>
+    <a class="view-models-link" href="{{ url_for('serve_about_page') }}">
+        {# <div class="view-models-link-text-container"> #}
+            Included Models 
+            <div class="view-models-arrow-container">
+                <span class="material-symbols-outlined">help</span>
             </div>
 
         {# </div> #}
@@ -38,9 +47,9 @@
     {# <h2>Included Models</h2> #}
     <div class="homepage-content-text">
         <p>
-            This catalog covers models with pre-trained weights avaliable to the public, used in cardiovascular research.
+            This catalog covers all cardiovascular AI models with publicly available code and/or pretrained weights, plus a curated number of paper-only models.
             Our database includes information on each models' clinical target, modality, specific architecture, license, and more. 
-            You can download model weights directly from this site, and find the source code used to train and 
+            You can download model weights directly from this site, find the source code used to train and test each model, and view papers about these models.
         </p>
         <a class="view-models-link view-models-link-in-body" href="{{ url_for('serve_catalog') }}">
             View Model Catalog
@@ -49,12 +58,25 @@
             </div>
             
         </a>
-        <h2>More Text</h2>
-        <p>
-            Nisi est nulla adipisicing excepteur officia qui non. Ea eu qui Lorem minim anim sunt et occaecat eu duis. Veniam labore aliquip esse consectetur ullamco velit ad nostrud eiusmod cupidatat. Officia enim do veniam ea excepteur velit. Tempor anim velit magna cupidatat.
-            Culpa do labore minim officia esse nisi aute anim elit nulla Lorem qui. Nostrud consectetur fugiat incididunt excepteur nostrud voluptate fugiat ea. Eu ex proident proident reprehenderit esse ad nisi velit nulla enim ipsum ex ut. Ad ea tempor voluptate fugiat anim nulla dolore fugiat consectetur. Cillum laboris non qui ut anim dolore.
-            Culpa eiusmod ex consequat commodo nostrud. Dolore Lorem ut excepteur velit id voluptate elit irure nulla officia dolore consequat. In commodo excepteur tempor dolor dolore sunt commodo eiusmod irure. Dolore Lorem fugiat cupidatat incididunt. Excepteur est labore ea cupidatat anim quis excepteur nulla irure consequat ipsum excepteur. Est Lorem cillum laborum id consequat incididunt labore tempor cillum.
+        {# <h2>Included Models</h2>
+        <p> 
+            <b>The models in our catalog all fit into the criteria below:</b>
         </p>
+        <ul>
+            <li>Models developed or trained using machine learning, deep learning, foundation-model, or generative-AI methods for a cardiovascular-specific task</li>
+            <li>Have a cardiovascular-specific output, target phenotype, intended application, or primary validated use</li>
+            <li>Cardiovascular-relevant tasks including, but not limited to, detection, classification, diagnosis, prognosis, functional measurement, segmentation, localization, quantification, risk or outcome prediction, treatment-response prediction, procedural planning, phenotyping, information extraction, reconstruction, representation learning, or generation</li>
+            <li>The following are not accepted: </li>
+            <ul class="not-accepted-list">
+                <li>Raw datasets</li>
+                <li>Clinical tools or APIs without an identifiable qualifying underlying model</li>
+                <li>Non-learned classical algorithms</li>
+                <li>Models without a cardiovascular-specific target, intended use, or validated application</li>
+                <li>Agent frameworks alone&mdash;they are not a specific pre-trained model</li>
+                <li>Generic LLMs fed a cardiovascular prompt (although ones fine-tuned on cardiovascular-specific text are okay)</li>
+            </ul>
+        </ul>
+        <p style="text-align: center;">We have tried to include <b style="font-weight: 550;">all applicable models with either public training code or model weights</b>, and have selected some paper-only models.</p> #}
     </div>
 </div>
 {% endblock %}

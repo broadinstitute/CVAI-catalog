@@ -50,7 +50,7 @@
                         <div class="filter-container">
                             {# <p>{{ main_filter[1] }}</p> #}
                             <select class="filter-select filter" name="{{ main_filter[0] }}" id="{{ main_filter[0] }}" autocomplete="off">
-                                <option value="0">Any {{ main_filter[1] }}</option>
+                                <option value="0">{{ main_filter[1] }}</option>
                                 {% for option in main_filter[3] %}
                                     {% if option[0] %}
                                         <option value="{{ option[0] }}" {{ 'selected' if main_filter[4] == option[0] else '' }}>{{ option[1] }}</option>
@@ -140,7 +140,7 @@
         {% endif %}
         <div class="models-container">
             {% for model in models %}
-                <div class="model-card">
+                <div class="model-card" data-catalogpagelink="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}">
                     <div class="model-header">
                         <div class="model-header-text">
                             <h4 class="model-name"><a href="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}" style="color: inherit;">{{ model.name }}</a></h4>
@@ -152,10 +152,19 @@
                             </p>
                         </div>
                         <div class="model-header-icons">
-                            {% if model.model_url %}
+                            {% if model.code_url and model.model_url %}
                                 <div class="model-icon-container">
                                     <span class="material-symbols-outlined model-icon">graph_1</span>
                                     <div class="model-icon-hover-indicator"><p>Code & model weights public</p></div>
+                                </div>
+                            {% elif not model.code_url and model.model_url %}
+                                <div class="model-icon-container">
+                                    <span class="material-symbols-outlined model-icon">graph_1</span>
+                                    <div class="model-icon-hover-indicator"><p>Model weights public</p></div>
+                                </div>
+                                <div class="model-icon-container">
+                                    <span class="material-symbols-outlined model-icon" style="transform: scaleX(-1);">code_off</span>
+                                    <div class="model-icon-hover-indicator"><p>Training code private</p></div>
                                 </div>
                             {% elif model.code_url %}
                                 <div class="model-icon-container">
@@ -198,6 +207,7 @@
         </div>
     {% endif %}
     <script src="{{ url_for('static', filename='js/catalog_filter_manager.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/catalog_card_link_manager.js') }}"></script>
     <script type="text/javascript">
         document.getElementById("filters-form").reset();
     </script>

@@ -281,8 +281,18 @@ form.filters {
     min-width: 340px;
     box-sizing: border-box;
 
+    position: relative;
+
     display: flex;
     flex-direction: column;
+
+    /* cursor: pointer; */
+
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.027);
+    transition: box-shadow .2s;
+}
+.model-card:hover {
+    box-shadow: 0 0 16px rgba(0, 0, 0, 0.065);
 }
 
 .model-header {
@@ -310,7 +320,9 @@ form.filters {
     align-items: center;
     justify-content: center;
 }
-
+.model-icon {
+    z-index: 12;
+}
 .model-icon-hover-indicator {
     position: absolute;
     width: 100%;
@@ -363,10 +375,15 @@ form.filters {
 .model-name a {
     text-decoration: none;
 }
-
-.model-name a:hover {
-    text-decoration: underline;
+.model-name a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    border-radius: 4.5px;
 }
+
+
 
 .model-meta {
     margin: 0 0 8px 0;
@@ -400,6 +417,8 @@ form.filters {
     white-space: nowrap;
     color: black;
     text-decoration: none;
+    position: relative;
+    z-index: 12;
 }
 
 .model-tag-hover-indicator {

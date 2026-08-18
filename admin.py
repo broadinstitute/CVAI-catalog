@@ -79,7 +79,7 @@ def dashboard():
 
     cur.execute(
         "SELECT m.model_id, m.name, m.version, m.creator_org, m.status, m.date_added, m.model_key, "
-        "       m.code_url, m.model_url, l.name AS license_name, "
+        "       m.code_url, m.model_url, m.admin_notes, l.name AS license_name, "
         "       (SELECT COUNT(*) FROM model_files mf WHERE mf.model_id = m.model_id) AS file_count "
         "FROM models m LEFT JOIN licenses l ON m.license_id = l.license_id "
         "ORDER BY CASE m.status WHEN 'pending' THEN 0 ELSE 1 END, m.date_added DESC"

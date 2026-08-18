@@ -111,7 +111,16 @@
     max-width: 800px;
 }
 
+ul {
+    margin: 4px 0;
+}
 
+li {
+    margin-bottom: 7px;
+}
+.not-accepted-list li {
+    font-size: 14px;
+}
 
 @media (max-width: 1199px) {
     .content {

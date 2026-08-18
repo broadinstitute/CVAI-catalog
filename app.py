@@ -4,21 +4,20 @@ from botocore.client import Config
 from rapidfuzz import fuzz, utils
 from urllib.parse import urlparse
 import sqlite3
-import random
 import boto3
 import os
 
-from db import (
+from db import ( # functions to acess/parse database
     DATABASE_PATH, KEY_ID, APP_KEY, BUCKET_NAME, BUCKET_ENDPOINT_URL,
     FILTER_DIMENSIONS, DIRECT_COLUMNS, JUNCTION_TABLES,
     get_model_tags, get_model_paper_years, get_model_detail,
 )
-from submit import submit_bp
-from admin import admin_bp
+from submit import submit_bp # flask blueprint for model submission
+from admin import admin_bp # flask blueprint for admin login+dashboard
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'dev-insecure-secret-key-change-in-prod')
-app.config['MAX_CONTENT_LENGTH'] = int(os.environ.get('MAX_UPLOAD_SIZE_BYTES', 2 * 1024 ** 3))
+app.config['MAX_CONTENT_LENGTH'] = int(os.environ.get('MAX_UPLOAD_SIZE_BYTES', 2 * 1024 ** 3)) # allow large file uploads for model weights
 
 app.register_blueprint(submit_bp)
 app.register_blueprint(admin_bp)
@@ -41,15 +40,22 @@ def serve_home():
     stats = {
         'Unique Modalities': modality_count,
         'Public Models': model_count,
-        'Different Targets': target_count
+        'Diseases & Traits': target_count
     }
     return render_template(os.path.join('public', 'index.jinja'), title='Home', homepage_stats=stats)
+
+@app.route('/about')
+def serve_about_page():
+    return render_template(os.path.join('public', 'about.jinja'), title='Included Models')
 
 
 def make_base_filters(con, cur):
     filter_tables = FILTER_DIMENSIONS
 
-    excluded_filter_options = ['Recurrent', 'Graph Neural Network', 'JAX', 'Other / Interop', 'Open — Attribution']
+    # excluded_filter_options = ['Recurrent', 'Graph Neural Network', 'JAX', 'Other / Interop', 'Open — Attribution']   OUTDATED (made for 50 models)
+    excluded_filter_options = ['JAX', 'Other / Interop', 'Other Conditions', 'Other']    # FOR 100 MODEL CATALOG
+    # very janky way to exclude filter options that don't make sense/have no models.
+    # 'Other' removes it from both archetecture + license filters, but doesn't really make sense to have (and only a few models appear)
 
     filters_auto = []
     for group_table, display_name, color, group_ref_id, narrow_table in filter_tables:
@@ -84,7 +90,7 @@ def search_db(con, cur, filters):
 
     for group_table in filters: # dict of group_table: (group_id, group_ref_id_col, narrow_table)
         group_id, group_ref_id_col, narrow_table = filters[group_table]
-        narrow_pk = group_ref_id_col.replace('_group_id', '_id') # e.g. modality_group_id -> modality_id
+        narrow_pk = group_ref_id_col.replace('_group_id', '_id') # modality_group_id -> modality_id to get precise tags
 
         dict_cur.execute(f'SELECT {narrow_pk} FROM {narrow_table} WHERE {group_ref_id_col} = ?', (group_id,))
         narrow_ids = [row[0] for row in dict_cur.fetchall()]
@@ -126,8 +132,8 @@ def search_db(con, cur, filters):
 
     return models
 
-def squash_noise(score):
-    """Applies a quadratic penalty to smoothly reduce low scores."""
+def quadratic_score(score):
+    # scales scores to be better (reduces random noise scores)
     return (score ** 2) / 100
 
 
@@ -216,7 +222,7 @@ def serve_catalog():
         if availability == 1 and not model['code_url']:
             print('skipped', model['name'])
             continue
-        elif availability == 2 and not (model['code_url'] and model['model_url']):
+        elif availability == 2 and not model['model_url']:
             print('skipped', model['name'])
             continue
 
@@ -245,11 +251,10 @@ def serve_catalog():
             tags_score = fuzz.token_set_ratio(search_term, tags_string, processor=utils.default_process) if tags_string else 0
 
             # 2. Apply field-level multipliers for DisMax 
-            # Based on your weights (6, 5, 4, 3), we scale them relative to Name being 1.0
             weighted_name = name_score * 1.0                  # Priority 1 (Weight 6)
             weighted_org = org_score * 0.85                   # Priority 2 (Weight 5)
-            weighted_tags = squash_noise(tags_score) * 0.70   # Priority 3 (Weight 4)
-            weighted_desc = squash_noise(desc_score) * 0.50   # Priority 4 (Weight 3)
+            weighted_tags = quadratic_score(tags_score) * 0.70   # Priority 3 (Weight 4)
+            weighted_desc = quadratic_score(desc_score) * 0.50   # Priority 4 (Weight 3)
 
             # 3. DisMax: The base score is simply the BEST single field
             best_score = max(weighted_name, weighted_org, weighted_tags, weighted_desc)
@@ -257,15 +262,14 @@ def serve_catalog():
             # 4. Tie-Breaker: Add a 10% bonus from the remaining fields
             total_score = best_score + ((weighted_name + weighted_org + weighted_tags + weighted_desc - best_score) * 0.1)
 
-            # Debug printing (Updated to show the ACTUAL calculated scores!)
-            print(f'\n>>>  model: {model["name"]}  final score: {total_score:.2f}')
-            print(f'   >  name: {model["name"]}  | raw: {name_score} | weighted: {weighted_name:.2f}')
-            print(f'   >  org: {model["creator_org"]}  | raw: {org_score} | weighted: {weighted_org:.2f}')
-            print(f'   >  tags: {tags_string}  | raw: {tags_score} | weighted: {weighted_tags:.2f}')
-            print(f'   >  desc: {model["description"][:50]}... | raw: {desc_score} | weighted: {weighted_desc:.2f}\n')
+
+            # print(f'\n>>>  model: {model["name"]}  final score: {total_score:.2f}')
+            # print(f'   >  name: {model["name"]}  | raw: {name_score} | weighted: {weighted_name:.2f}')
+            # print(f'   >  org: {model["creator_org"]}  | raw: {org_score} | weighted: {weighted_org:.2f}')
+            # print(f'   >  tags: {tags_string}  | raw: {tags_score} | weighted: {weighted_tags:.2f}')
+            # print(f'   >  desc: {model["description"][:50]}... | raw: {desc_score} | weighted: {weighted_desc:.2f}\n')
 
             # Because we dropped the average, a good match will score much higher. 
-            # 50 or 60 is a much safer threshold now.
             if total_score > 75:
                 models_searched_for.append({
                     'model': model,

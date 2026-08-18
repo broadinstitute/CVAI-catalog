@@ -28,16 +28,17 @@ def get_connection():
     return con
 
 
+
 # Each filterable dimension is two-level: a broad "*_groups" table (what the
 # user filters by) sits over a narrow lookup table (the detailed tags attached
 # to models). Filtering by a broad group means "model carries some narrow tag
 # belonging to that group".
 FILTER_DIMENSIONS = [  # (group table, display name, color, group ref id, narrow table)
-    ('clinical_target_groups', 'Clinical Target', "#c8825e", 'clinical_target_group_id', 'clinical_targets'),
-    ('modality_groups',        'Modality',        "#c3aa5a", 'modality_group_id',        'modalities'),
-    ('architecture_groups',    'Architecture',    "#7cb06d", 'architecture_group_id',    'architectures'),
-    ('framework_groups',       'Framework',       "#63b1a4", 'framework_group_id',       'frameworks'),
-    ('task_type_groups',       'Task Type',       "#6c7ec2", 'task_type_group_id',       'task_types'),
+    ('modality_groups',        'Modality',        "#c8825e", 'modality_group_id',        'modalities'),
+    ('clinical_target_groups', 'Disease / Trait', "#c3aa5a", 'clinical_target_group_id', 'clinical_targets'),
+    ('task_type_groups',       'Task Type',       "#7cb06d", 'task_type_group_id',       'task_types'),
+    ('architecture_groups',    'Architecture',    "#57aa9a", 'architecture_group_id',    'architectures'),
+    ('framework_groups',       'Framework',       "#6c7ec2", 'framework_group_id',       'frameworks'),
     ('license_groups',         'License',         "#9d76c4", 'license_group_id',         'licenses'),
 ]
 
@@ -58,7 +59,7 @@ def is_excluded_tag(name):
     if not name:
         return True
     lname = name.lower()
-    return 'other' in lname or 'unknown' in lname
+    return lname.startswith('other') or 'unknown' in lname
 
 
 def get_model_tags(con, cur, model_ids):

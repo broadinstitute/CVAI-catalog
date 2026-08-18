@@ -65,6 +65,7 @@ body {
     width: 100%;
     display: inline;
     position: relative;
+    margin-bottom: 36px;
 }
 
 .site-title h3 {
@@ -72,6 +73,9 @@ body {
     font-weight: 700;
     
     margin: 0;
+}
+.site-title h3 .title-ai {
+    color: var(--accent-color);
 }
 .site-title h3 a {
     color: black;
@@ -84,9 +88,9 @@ body {
     
     /* width: 70%; */
     
-    color: var(--accent-color);
+    color: var(--dark-gray-1);
     
-    margin: 8px 3px 32px 3px;
+    margin: 8px 3px 0px 3px;
 }
 .site-title p .site-subtitle-bolder {
     font-weight: 590;
@@ -97,7 +101,7 @@ body {
     position: absolute;
     width: 90%;
     height: 1.5px;
-    bottom: 16px;
+    bottom: -16px;
     left: 5%;
 
     background-color: var(--light-gray-3);

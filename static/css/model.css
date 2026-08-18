@@ -8,7 +8,7 @@
 /* ===== back link (sidebar) ===== */
 .back-to-catalog-link {
     width: 70%;
-    margin-left: 15%;
+    /* margin-left: 15%; */
     /* border: 1.5px solid color-mix(in srgb, var(--accent-color) 100%, black); */
     padding: 10px 14px 10px 40px;
     box-sizing: border-box;

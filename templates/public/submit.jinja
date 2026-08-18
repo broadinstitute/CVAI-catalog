@@ -71,7 +71,7 @@
             </div>
             <label class="field">
                 <span class="field-label">Description *</span>
-                <textarea name="description" rows="4" required placeholder="Three or four sentences describing what the model does."></textarea>
+                <textarea name="description" rows="4" required placeholder="Three or four sentences describing what the model does and how it was developed/tested."></textarea>
             </label>
         </section>
 
@@ -200,13 +200,15 @@
             </div>
         </section>
 
-        <section class="form-card">
+        <section class="form-card" style="padding-bottom: 10px;">
             <h2 class="form-card-title"><span class="material-symbols-outlined">science</span> Outputs &amp; performance</h2>
             <p class="form-card-subtitle">Add one entry per task the model performs (e.g. "AFib detection"), along with any performance metrics you can report for it.</p>
             <div id="outputs-container"></div>
+            
             <button type="button" class="add-button" id="add-output-button">
                 <span class="material-symbols-outlined">add</span> Add another output
             </button>
+
         </section>
 
         <section class="form-card">
@@ -295,22 +297,25 @@
                 <span class="material-symbols-outlined">close</span> Remove
             </button>
         </div>
-        <div class="field-grid">
-            <label class="field">
+        <div class="field-grid" style="margin-bottom: 0;">
+            <label class="field" style="margin-bottom: 0;">
                 <span class="field-label">Task type</span>
                 <select name="output-__OUTPUT_INDEX__-task_type_id">
                     <option value="">Select a task type&hellip;</option>
                     {% for t in task_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
                 </select>
             </label>
-            <label class="field">
-                <span class="field-label">Clinical target</span>
+            <label class="field" style="margin-bottom: 0;">
+                <span class="field-label">Disease or trait</span>
                 <select name="output-__OUTPUT_INDEX__-clinical_target_id">
-                    <option value="">Select a clinical target&hellip;</option>
+                    <option value="">Select a disease/trait&hellip;</option>
                     {% for c in clinical_targets %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
                 </select>
             </label>
         </div>
+        <p style="margin: 8px 0 13px 0; text-align: center; color: var(--dark-gray-1); font-size: 12px;">
+            If your model does not fit into an existing category, <a href="mailto:" style="color: inherit; font-weight: 500;">email us</a>.
+        </p>
         <label class="field">
             <span class="field-label">Output description</span>
             <input type="text" name="output-__OUTPUT_INDEX__-description" placeholder="e.g. Predicts probability of atrial fibrillation within 1 year">
