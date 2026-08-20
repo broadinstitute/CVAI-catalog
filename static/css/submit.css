@@ -68,7 +68,11 @@
 
 
 
-
+hr {
+    border: none;
+    border-bottom: 1.5px solid var(--light-gray-3);
+    margin: 18px 0 18px 0;
+}
 
 .content.submit-page {
     width: 100%;
@@ -229,6 +233,42 @@ input:disabled {
     margin: 4px 0;
 }
 
+
+.weights-public-select-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    margin: 8px 0;
+    cursor: pointer;
+}
+.weights-public-select-row label {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: start;
+
+    flex: 1;
+}
+.weights-public-select-row input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent-color);
+    flex-shrink: 0;
+    cursor: pointer;
+    margin: 2px 8px 0 0;
+}
+
+.weights-avail-chunk {
+    display: none;
+}
+
+
+
+
+
+
+
 .honeypot-field {
     position: absolute;
     left: -9999px;
@@ -237,7 +277,7 @@ input:disabled {
     overflow: hidden;
 }
 
-/* ===== datasets ===== */
+/* dataset chunk */
 #datasets-container {
     display: flex;
     flex-direction: column;
@@ -286,7 +326,7 @@ input:disabled {
     grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
 }
 
-/* ===== outputs / metrics ===== */
+/* outputs and metrics */
 #outputs-container {
     display: flex;
     flex-direction: column;
@@ -399,7 +439,7 @@ input:disabled {
     background-color: var(--dark-accent-color);
 }
 
-/* ===== confirmation ===== */
+/* confirmation */
 .submit-confirmation {
     display: flex;
     flex-direction: column;

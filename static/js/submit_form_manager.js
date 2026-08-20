@@ -130,4 +130,29 @@
             modelUrlInput.value = codeUrlInput.value;
         }
     });
+
+    
+    function model_avail(e) {
+        id = document.querySelector('input[name="weights_public"]:checked').id
+
+        if (id == 'weights_public_true_radio') {
+            document.getElementsByClassName('weights-public-chunk')[0].style.display = 'inline'
+            document.getElementsByClassName('weights-private-chunk')[0].style.display = 'none'
+        
+            document.getElementById('private_weight_just').value = ''
+        }
+        else {
+            document.getElementsByClassName('weights-public-chunk')[0].style.display = 'none'
+            document.getElementsByClassName('weights-private-chunk')[0].style.display = 'inline'
+
+            document.getElementById('model_url').value = ''
+            document.getElementById('license_id').selectedIndex = 0
+
+            document.getElementById('same_source').checked = false
+            document.getElementById('model_url').disabled = false
+        }
+    }
+
+    document.getElementById('weights_public_true_radio').addEventListener('change', model_avail)
+    document.getElementById('weights_public_false_radio').addEventListener('change', model_avail)
 })();

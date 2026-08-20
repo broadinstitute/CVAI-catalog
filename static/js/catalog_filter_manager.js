@@ -30,6 +30,22 @@ document.addEventListener('DOMContentLoaded', () => {
         })
     }
 
+
+    sliders = document.getElementsByClassName('slider')
+
+    for (i = 0; i < sliders.length; i++) {
+        slider = sliders[i]
+        slider.addEventListener('change', (e) => {
+            if (window.innerWidth >= 900) {
+                // this is to check if the screen is small,
+                // therefore the filters show as a full page popup. 
+                // we only want to trigger the submit when that
+                // popup is closed, which is done below
+                form.submit()
+            }
+        })
+    }
+
     console.log(document.getElementById('reset-button-modality'))
 
     radios = document.getElementsByClassName('availability-radio')

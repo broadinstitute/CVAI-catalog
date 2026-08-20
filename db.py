@@ -42,6 +42,10 @@ FILTER_DIMENSIONS = [  # (group table, display name, color, group ref id, narrow
     ('license_groups',         'License',         "#9d76c4", 'license_group_id',         'licenses'),
 ]
 
+SLIDER_DIMENSIONS = [  # (name, display name, min val, max val)
+    ('subjects', 'Subjects', 0, 500000),
+]
+
 # Columns that exist directly on the 'models' table
 DIRECT_COLUMNS = ['architecture_id', 'framework_id', 'license_id']
 
@@ -252,3 +256,47 @@ def get_model_detail(con, model_key=None, model_id=None):
         'outputs': outputs,
         'files': files,
     }
+
+
+
+def get_subject_sum(con, model_key=None, model_id=None):
+    """
+    Sum all the subjects from all datasets for a model
+    """
+    con.row_factory = sqlite3.Row
+    cur = con.cursor()
+
+    if model_id is not None:
+        where_clause, where_param = 'm.model_id = ?', model_id
+    else:
+        where_clause, where_param = 'm.model_key = ?', model_key
+
+    # Datasets used, grouped so a dataset used for multiple roles (e.g. train + test)
+    # appears once with all its roles collected together.
+    cur.execute(
+        f'SELECT d.dataset_id, d.n_subjects, md.role '
+        f'FROM model_datasets md '
+        f'JOIN datasets d ON md.dataset_id = d.dataset_id '
+        f'JOIN models m ON md.model_id = m.model_id '
+        f'WHERE {where_clause}',
+        (where_param,)
+    )
+    
+    datasets = {}
+    for row in cur.fetchall():
+        # Initialize 'roles' as an empty list to prevent KeyErrors
+        ds = datasets.setdefault(row['dataset_id'], {
+            'n_subjects': row['n_subjects'],
+            'roles': []
+        })
+        if row['role'] and row['role'] not in ds['roles']:
+            ds['roles'].append(row['role'])
+            
+    datasets_list = list(datasets.values())
+
+    subject_sum = 0
+    for dataset in datasets_list:
+        if dataset['n_subjects']:
+            subject_sum += dataset['n_subjects'] 
+
+    return subject_sum

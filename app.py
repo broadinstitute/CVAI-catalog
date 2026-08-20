@@ -9,8 +9,8 @@ import os
 
 from db import ( # functions to acess/parse database
     DATABASE_PATH, KEY_ID, APP_KEY, BUCKET_NAME, BUCKET_ENDPOINT_URL,
-    FILTER_DIMENSIONS, DIRECT_COLUMNS, JUNCTION_TABLES,
-    get_model_tags, get_model_paper_years, get_model_detail,
+    FILTER_DIMENSIONS, SLIDER_DIMENSIONS, DIRECT_COLUMNS, JUNCTION_TABLES,
+    get_model_tags, get_model_paper_years, get_model_detail, get_subject_sum
 )
 from submit import submit_bp # flask blueprint for model submission
 from admin import admin_bp # flask blueprint for admin login+dashboard
@@ -51,6 +51,7 @@ def serve_about_page():
 
 def make_base_filters(con, cur):
     filter_tables = FILTER_DIMENSIONS
+    slider_tables = SLIDER_DIMENSIONS
 
     # excluded_filter_options = ['Recurrent', 'Graph Neural Network', 'JAX', 'Other / Interop', 'Open — Attribution']   OUTDATED (made for 50 models)
     excluded_filter_options = ['JAX', 'Other / Interop', 'Other Conditions', 'Other']    # FOR 100 MODEL CATALOG
@@ -70,15 +71,16 @@ def make_base_filters(con, cur):
         filter = [
             group_table, # broad group table name (also the query-string field name)
             display_name, # filter display name
-            False, # not a slider (sliders not implemented yet so all are false)
+            'select', # not a slider (sliders not implemented yet so all are false)
             filter_options_formatted, # broad group options
             0, # default option, 0 = 'Any'
             color
         ]
 
         filters_auto.append(filter)
+
         # print(filter)
-    return filter_tables, filters_auto
+    return filter_tables, filters_auto, slider_tables
 
 
 def search_db(con, cur, filters):
@@ -144,7 +146,7 @@ def serve_catalog():
     con = sqlite3.connect(DATABASE_PATH)
     cur = con.cursor()
 
-    filter_data, filters = make_base_filters(con, cur)
+    filter_data, filters, sliders = make_base_filters(con, cur)
 
     filter_tables = [x[0] for x in filter_data]
 
@@ -157,10 +159,11 @@ def serve_catalog():
     current_args = request.args.to_dict()
 
     int_filters = [x[0] for x in FILTER_DIMENSIONS] # filters that need to have int values
+    int_filters.extend([x[0] for x in sliders])
     # print(int_filters)
 
     for arg in current_args:
-        if (not str(current_args[arg]).isdigit()) and arg in int_filters:
+        if (not str(current_args[arg]).isdigit()) and (arg in int_filters):
             # print(arg)
             return abort(400)
 
@@ -169,7 +172,8 @@ def serve_catalog():
             try: # formatting for the jinja template 
                 # print(request.args[filter[0]])
                 filter[4] = int(request.args[filter[0]]) # set new default value based on user selection
-                if filter[4] > 0: num_filters += 1
+                if filter[4] > 0:
+                    num_filters += 1
             except KeyError:
                 pass
 
@@ -184,6 +188,51 @@ def serve_catalog():
                 
                 filter.append(url_for('serve_catalog', **new_args))
 
+    slider_vals = []
+    for slider in sliders:
+        slider_name = slider[0]
+
+        
+
+
+        try:
+            min_val = request.args[f'{slider_name}_min']
+        except KeyError:
+            min_val = str(slider[2])
+
+        try:
+            max_val = request.args[f'{slider_name}_max']
+        except KeyError:
+            max_val = str(slider[3])
+
+        if not min_val.isdigit() or not max_val.isdigit():
+            abort(400)
+
+        min_val = int(min_val)
+        max_val = int(max_val)
+
+
+        if not (min_val == slider[2] and max_val == slider[3]): # if active filter index is not 0, meaning it has a filter applied
+            new_args = {**current_args, f'{slider_name}_min': slider[2], f'{slider_name}_max': slider[3]}
+            
+            reset_url = url_for('serve_catalog', **new_args)
+
+            num_filters += 1
+        else:
+            reset_url = None
+
+
+
+        
+        slider_vals.append({
+            'name': slider_name,
+            'min': min_val,
+            'max': max_val,
+            'reset_url': reset_url,
+        })
+
+    
+
     try:
         search_term = request.args['search_term']
     except KeyError:
@@ -197,6 +246,8 @@ def serve_catalog():
             availability = 0
     except KeyError:
         availability = 0
+
+    
 
     
 
@@ -224,6 +275,11 @@ def serve_catalog():
             continue
         elif availability == 2 and not model['model_url']:
             print('skipped', model['name'])
+            continue
+
+        subject_sum = get_subject_sum(con, model_id=model['model_id'])
+        if subject_sum < slider_vals[0]['min'] or subject_sum > slider_vals[0]['max']: # slider_vals[0] is the subjects slider, as it is first in the SLIDER_DIMENSIONS list
+            print('skipped from slider vals:', subject_sum)
             continue
 
         models_availability_filtered.append(model)
@@ -296,7 +352,24 @@ def serve_catalog():
             tag_args = {**current_args, tag['group_table']: tag['group_id']}
             tag['url'] = url_for('serve_catalog', **tag_args)
 
-    return render_template(os.path.join('public', 'catalog.jinja'), title='Catalog', main_filters=filters, num_filters=num_filters, search_term=search_term, availability=availability, models=models, model_tags=model_tags, model_paper_years=model_paper_years)
+    return render_template(
+        os.path.join('public', 'catalog.jinja'),
+        title='Catalog', 
+        main_filters=filters, 
+        num_filters=num_filters, 
+
+        search_term=search_term, 
+        availability=availability, 
+
+        sliders=sliders, 
+        slider_vals=slider_vals,
+
+        models=models,
+        model_tags=model_tags, 
+        model_paper_years=model_paper_years, 
+    )
+
+
 
 @app.route('/catalog/<model_key>', methods=['GET'])
 def serve_model_page(model_key):

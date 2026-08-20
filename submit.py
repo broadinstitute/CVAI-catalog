@@ -177,6 +177,17 @@ def submit_form():
     )
 
 
+@submit_bp.route('/submitted-test-page', methods=['GET'])
+def submitted_test_page():
+    submitted = True
+    return render_template(
+        os.path.join('public', 'submit.jinja'),
+        title='Submit a Model',
+        submitted=submitted,
+        csrf_token=generate_csrf_token(),
+    )
+
+
 @submit_bp.route('/submit', methods=['POST'])
 def submit_model():
     form = request.form
@@ -194,19 +205,24 @@ def submit_model():
     
     confirmed = form.get('confirm_criteria') == 'on'
     
+    weights_public = form.get('weights_public') == 'true'
+    private_weight_just = form.get('private_weight_just', '').strip() or None
+    admin_note = f'Submitter reason for private weights: "{private_weight_just}"' if private_weight_just else None
+    # print(weights_public)
     code_url = form.get('code_url', '').strip()
     model_url = code_url if form.get('same_source') == 'on' else (form.get('model_url', '').strip() or None)
     
     license_id = to_int_or_none(form.get('license_id'))
+    architecture_id = to_int_or_none(form.get('architecture_id'))
+    paper_title = form.get('paper_title', '').strip() or None
 
 
 
-    if not (name and description and creator_org and code_url and model_url and license_id and confirmed):
+    if not (name and description and creator_org and code_url and confirmed and paper_title and architecture_id and (((not weights_public) and admin_note) or (weights_public and model_url and license_id))):
         abort(400, description='Please fill in all required fields and confirm the acceptance criteria.')
 
     version = form.get('version', '').strip() or None
 
-    architecture_id = to_int_or_none(form.get('architecture_id'))
     architecture_detail = form.get('architecture_detail', '').strip() or None
     framework_id = to_int_or_none(form.get('framework_id'))
 
@@ -220,7 +236,6 @@ def submit_model():
 
     modality_ids = [mid for mid in (to_int_or_none(v) for v in form.getlist('modality_ids')) if mid]
 
-    paper_title = form.get('paper_title', '').strip() or None
     paper_authors = form.get('paper_authors', '').strip() or None
     paper_doi = form.get('paper_doi', '').strip() or None
     paper_url = form.get('paper_url', '').strip() or None
@@ -239,7 +254,7 @@ def submit_model():
                             num_parameters, param_count_note, training_datasets_raw,
                             submitter_name, submitter_email, modality_ids,
                             paper_title, paper_authors, paper_doi, paper_url, paper_venue, paper_year,
-                            outputs, datasets)
+                            outputs, datasets, admin_note)
     except Exception:
         con.rollback()
         con.close()
@@ -256,18 +271,18 @@ def _insert_submission(cur, name, version, creator_org, description, code_url, m
                         num_parameters, param_count_note, training_datasets_raw,
                         submitter_name, submitter_email, modality_ids,
                         paper_title, paper_authors, paper_doi, paper_url, paper_venue, paper_year,
-                        outputs, datasets):
+                        outputs, datasets, admin_note):
     model_key = generate_model_key(cur, name, creator_org)
 
     cur.execute(
         'INSERT INTO models '
         '(name, version, creator_org, description, code_url, model_url, license_id, '
         ' architecture_id, architecture_detail, framework_id, num_parameters, param_count_note, '
-        ' model_key, training_datasets_raw, status, submitter_name, submitter_email) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        ' model_key, training_datasets_raw, status, submitter_name, submitter_email, admin_notes) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         (name, version, creator_org, description, code_url, model_url, license_id,
          architecture_id, architecture_detail, framework_id, num_parameters, param_count_note,
-         model_key, training_datasets_raw, 'pending', submitter_name, submitter_email)
+         model_key, training_datasets_raw, 'pending', submitter_name, submitter_email, admin_note)
     )
     model_id = cur.lastrowid
 

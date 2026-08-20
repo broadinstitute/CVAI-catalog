@@ -1,7 +1,7 @@
 import sqlite3
 import pandas as pd
 
-def compile_database_to_csv(db_path="/Users/cam/Documents/Broad/CVAI-catalog/databases/cardio_catalog.db", output_csv="cardio_catalog_review.csv"):
+def compile_database_to_csv(db_path="/Users/cam/Documents/Broad/CVAI-catalog/databases/cardio_catalog.db", output_csv="cardio_catalog_review2.csv"):
     """
     Compiles key information from cardio_catalog.db into a CSV for human review.
     Uses COALESCE to safely handle NULL fields during string concatenation.

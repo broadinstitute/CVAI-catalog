@@ -46,30 +46,22 @@
             </p>
             <div class="filters-container">
                 {% for main_filter in main_filters %}
-                    {% if not main_filter[2] %}
-                        <div class="filter-container">
-                            {# <p>{{ main_filter[1] }}</p> #}
-                            <select class="filter-select filter" name="{{ main_filter[0] }}" id="{{ main_filter[0] }}" autocomplete="off">
-                                <option value="0">{{ main_filter[1] }}</option>
-                                {% for option in main_filter[3] %}
-                                    {% if option[0] %}
-                                        <option value="{{ option[0] }}" {{ 'selected' if main_filter[4] == option[0] else '' }}>{{ option[1] }}</option>
-                                    {% endif %}
-                                {% endfor %}
-                                
-                            </select>
+                    <div class="filter-container">
+                        {# <p>{{ main_filter[1] }}</p> #}
+                        <select class="filter-select filter" name="{{ main_filter[0] }}" id="{{ main_filter[0] }}" autocomplete="off">
+                            <option value="0">{{ main_filter[1] }}</option>
+                            {% for option in main_filter[3] %}
+                                {% if option[0] %}
+                                    <option value="{{ option[0] }}" {{ 'selected' if main_filter[4] == option[0] else '' }}>{{ option[1] }}</option>
+                                {% endif %}
+                            {% endfor %}
                             
-                            <a href="{{ main_filter[6] }}" class="reset-filter-container" id="reset-button-{{ main_filter[0] }}" {{ 'style="display: none"' if not main_filter[6] else '' }}>
-                                <span class="material-symbols-outlined reset-filter-button">refresh</span>
-                            </a>
-                        </div>
-                    {% else %}
-                        <div class="filter-container">
-                            <p>{{ main_filter[1] }}</p>
-                            <input class="filter" type="range" name="{{ main_filter[0] }}" id="{{ main_filter[0] }}" autocomplete="off">
-                        </div>
-
-                    {% endif %}
+                        </select>
+                        
+                        <a href="{{ main_filter[6] }}" class="reset-filter-container" id="reset-button-{{ main_filter[0] }}" {{ 'style="display: none"' if not main_filter[6] else '' }}>
+                            <span class="material-symbols-outlined reset-filter-button">refresh</span>
+                        </a>
+                    </div>
                     <style>
                         select#{{ main_filter[0] }}:has(> option[value='0']:not(:checked)) {
                             background-color: color-mix(in srgb, {{ main_filter[5] }} 20%, var(--light-gray-2)) !important;
@@ -81,6 +73,25 @@
                         }
                     </style>
                 {% endfor %}
+
+                {% for slider in sliders %} {# sliders use min/max value number inputs, having a 2 node slider is not default html #}
+                <div class="slider-container">
+                    <p>{{ slider[1] }}</p>
+
+                    <input type="number" class="slider" name="{{ slider[0] }}_min" value="{{ slider_vals[loop.index0].min }}" min="{{ slider[2] }}" max="{{ slider[3] }}">
+                    -
+                    <input type="number" class="slider" name="{{ slider[0] }}_max" value="{{ slider_vals[loop.index0].max }}" min="{{ slider[2] }}" max="{{ slider[3] }}">
+
+
+                    <a href="{{ slider_vals[loop.index0].reset_url }}" class="reset-filter-container" id="reset-button-{{ slider[0] }}" {{ 'style="display: none"' if not slider_vals[loop.index0].reset_url else '' }}>
+                        <span class="material-symbols-outlined reset-filter-button">refresh</span>
+                    </a>
+
+                </div>
+                {# {{ loop.index0 }}
+                {{ slider }} #}
+                {% endfor %}
+
                 <div class="submit-filters-button" style="margin-bottom: 16px;">
                         Submit Filters 
                         <div class="submit-filters-arrow-container">
@@ -97,39 +108,16 @@
 {% block content %}
 <div class="content">
     {% if models %}
-        {% if search_term %}
-            <style>
-            .content {
-                padding-top: 30px;
-            }
-            .search-info h2 {
-                margin-bottom: 34px;
-            }
-            .search-filter-info {
-                display: flex;
-                align-items: center;
-                justify-content: start;
-                
-                margin-top: 2px;
-                margin-bottom: 30px;
-                padding-left: 6px;
-                color: var(--dark-gray-1);
-            }
-            .search-info p {
-                margin: 0;
-
-                font-size: 12px;
-
-            }
-            .search-info .material-symbols-outlined {
-                margin-right: 4px;
-
-                font-size: 18px;
-                font-variation-settings: 'FILL' 0, 'wght' 250, 'GRAD' 0, 'opsz' 24;
-            }
-            </style>
             <div class="search-info">
-                <h2>{{ models|length }} result{{ 's' if (models|length ) > 1 else '' }} for "{{ search_term }}"</h2>
+                <h2><span class="result-num-bold">{{ models|length }}</span> model{{ 's' if (models|length ) > 1 else '' }} found</h2>
+                {% if availability == 0 %}
+                    <h3 class="dot-bold">&centerdot;</h3>
+                    <h3><span class="result-num-bold">{{ models|selectattr('code_url', '!=', none)|list|length }}</span> public code</h3>
+                {% endif %}
+                {% if availability < 2 %}
+                    <h3 class="dot-bold">&centerdot;</h3>
+                    <h3><span class="result-num-bold">{{ models|selectattr('model_url', '!=', none)|list|length }}</span> public weights</h3>
+                {% endif %}
                 {# <div class="search-filter-info">
                     {% if num_filters != 'No filters' %}
                     <span class="material-symbols-outlined">filter_alt</span>
@@ -137,7 +125,6 @@
                     {% endif %}
                 </div> #}
             </div>
-        {% endif %}
         <div class="models-container">
             {% for model in models %}
                 <div class="model-card" data-catalogpagelink="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}">
