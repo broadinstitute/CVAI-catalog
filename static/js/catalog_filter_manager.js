@@ -58,6 +58,14 @@ document.addEventListener('DOMContentLoaded', () => {
         })
     }
 
+    // force all text inputs to submit on enter (outdated)
+    // textInputFilters = document.getElementsByClassName('textinput-submit-on-enter')
+    // for (i = 0; i < textInputFilters.length; i++) {
+    //     inp = textInputFilters[i]
+
+
+    // }
+
 
     // button to show/hide mobile menu
     menuButton = document.getElementsByClassName('open-filters-menu-button-container')[0]

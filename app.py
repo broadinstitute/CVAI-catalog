@@ -269,6 +269,8 @@ def serve_catalog():
 
     print('a:', availability)
 
+    model_subject_sums = {} # dict mapping a model id to its subject sum
+
     for model in models:
         if availability == 1 and not model['code_url']:
             print('skipped', model['name'])
@@ -281,12 +283,17 @@ def serve_catalog():
         if subject_sum < slider_vals[0]['min'] or subject_sum > slider_vals[0]['max']: # slider_vals[0] is the subjects slider, as it is first in the SLIDER_DIMENSIONS list
             print('skipped from slider vals:', subject_sum)
             continue
+        
+
+        model_subject_sums[model['model_id']] = f"{subject_sum:,}"
 
         models_availability_filtered.append(model)
 
     print(f'total models: {len(models)}    avail filtered models: {len(models_availability_filtered)}')
 
     models = models_availability_filtered
+
+    # print(model_subject_sums)
             
 
     # Tags/paper years must be gathered before scoring/sorting below, since the
@@ -306,26 +313,35 @@ def serve_catalog():
             tags_string = ' '.join(tag['name'] for tag in model_tags.get(model['model_id'], []))
             tags_score = fuzz.token_set_ratio(search_term, tags_string, processor=utils.default_process) if tags_string else 0
 
+            model_id_score = fuzz.ratio(str(search_term.lstrip('0')), str(model['model_id']), processor=utils.default_process)
+
             # 2. Apply field-level multipliers for DisMax 
             weighted_name = name_score * 1.0                  # Priority 1 (Weight 6)
             weighted_org = org_score * 0.85                   # Priority 2 (Weight 5)
             weighted_tags = quadratic_score(tags_score) * 0.70   # Priority 3 (Weight 4)
             weighted_desc = quadratic_score(desc_score) * 0.50   # Priority 4 (Weight 3)
 
+            weighted_model_id_score = quadratic_score(model_id_score) * 0.95
+
             # 3. DisMax: The base score is simply the BEST single field
-            best_score = max(weighted_name, weighted_org, weighted_tags, weighted_desc)
+            best_score = max(weighted_name, weighted_org, weighted_tags, weighted_desc, weighted_model_id_score)
 
             # 4. Tie-Breaker: Add a 10% bonus from the remaining fields
             total_score = best_score + ((weighted_name + weighted_org + weighted_tags + weighted_desc - best_score) * 0.1)
 
+            # force exact model id matches to show first
+            if str(search_term.lstrip('0')) == str(model['model_id']):
+                total_score = 2000
 
-            # print(f'\n>>>  model: {model["name"]}  final score: {total_score:.2f}')
-            # print(f'   >  name: {model["name"]}  | raw: {name_score} | weighted: {weighted_name:.2f}')
-            # print(f'   >  org: {model["creator_org"]}  | raw: {org_score} | weighted: {weighted_org:.2f}')
-            # print(f'   >  tags: {tags_string}  | raw: {tags_score} | weighted: {weighted_tags:.2f}')
-            # print(f'   >  desc: {model["description"][:50]}... | raw: {desc_score} | weighted: {weighted_desc:.2f}\n')
 
-            # Because we dropped the average, a good match will score much higher. 
+            # if weighted_model_id_score > 75:
+            #     print(f'\n>>>  model: {model["name"]}  final score: {total_score:.2f}')
+            #     print(f'   >  name: {model["name"]}  | raw: {name_score} | weighted: {weighted_name:.2f}')
+            #     print(f'   >  org: {model["creator_org"]}  | raw: {org_score} | weighted: {weighted_org:.2f}')
+            #     print(f'   >  tags: {tags_string}  | raw: {tags_score} | weighted: {weighted_tags:.2f}')
+            #     print(f'   >  desc: {model["description"][:50]}... | raw: {desc_score} | weighted: {weighted_desc:.2f}\n')
+            #     print(f'   >  id: {model["model_id"]} | raw: {model_id_score} | weighted: {weighted_model_id_score:.2f}\n')
+
             if total_score > 75:
                 models_searched_for.append({
                     'model': model,
@@ -367,6 +383,7 @@ def serve_catalog():
         models=models,
         model_tags=model_tags, 
         model_paper_years=model_paper_years, 
+        model_subject_sums=model_subject_sums
     )
 
 

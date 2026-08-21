@@ -48,7 +48,7 @@
     align-items: center;
     flex-direction: column;
 
-    padding: 42px;
+    padding: 42px 42px 24px;
 
     box-sizing: border-box;
 }
@@ -109,6 +109,8 @@
     flex-direction: column;
 
     max-width: 800px;
+
+    flex: 1;
 }
 
 ul {
@@ -120,6 +122,24 @@ li {
 }
 .not-accepted-list li {
     font-size: 14px;
+}
+
+.homepage-logos {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px 16px;
+    flex-wrap: wrap;
+    padding: 36px 56px;
+}
+.homepage-logo {
+    height: 30px;
+    padding: 10px;
+    /* flex: 1; */
+}
+.homepage-logo img {
+    height: 100%;
+    object-fit: contain;
 }
 
 @media (max-width: 1199px) {

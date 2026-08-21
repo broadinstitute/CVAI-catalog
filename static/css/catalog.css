@@ -307,7 +307,8 @@ form.filters {
 }
 
 .slider-container input[type=number] {
-  -moz-appearance: textfield; /*  */
+    appearance: textfield;
+        -moz-appearance: textfield; 
 }
 
 @media (max-width: 899px) {
@@ -332,9 +333,10 @@ form.filters {
     background-color: var(--light-gray-1);
     border: 1.5px solid var(--light-gray-2);
     border-radius: 6px;
-    padding: 16px 18px;
+    padding: 16px 18px 12px;
     max-width: 440px;
-    min-width: 340px;
+    min-width: 320px;
+    flex: 1;
     box-sizing: border-box;
 
     position: relative;
@@ -602,6 +604,28 @@ h3 .result-num-bold {
     font-variation-settings: 'FILL' 0, 'wght' 250, 'GRAD' 0, 'opsz' 24;
 }
 
+
+.extra-details-seperator {
+    width: 100%;
+    border: none;
+    border-bottom: 1.5px solid var(--light-gray-3);
+    margin: 12px auto;
+}
+.extra-details {
+    display: flex;
+    gap: 6px;
+    width: 98%;
+    margin: auto;
+
+    color: var(--dark-gray-1);
+}
+.extra-details p {
+    margin: 0;
+    font-size: 13px;
+}
+.extra-details p b {
+    font-weight: 500;
+}
 
 
 @media (max-width: 899px) {

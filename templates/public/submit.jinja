@@ -281,11 +281,11 @@
         <div class="new-dataset-fields" hidden>
             <div class="field-grid">
                 <label class="field">
-                    <span class="field-label">New dataset name</span>
+                    <span class="field-label">New dataset name *</span>
                     <input type="text" name="dataset-__DATASET_INDEX__-new_name">
                 </label>
                 <label class="field">
-                    <span class="field-label">Modality</span>
+                    <span class="field-label">Modality *</span>
                     <select name="dataset-__DATASET_INDEX__-new_modality_id">
                         <option value="">Select a modality&hellip;</option>
                         {% for m in modalities %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
@@ -297,7 +297,11 @@
                 <input type="url" name="dataset-__DATASET_INDEX__-new_source_url">
             </label>
             <label class="field">
-                <span class="field-label">Short description</span>
+                <span class="field-label">Subject count *</span>
+                <input type="number" name="dataset-__DATASET_INDEX__-new_n_subjects">
+            </label>
+            <label class="field">
+                <span class="field-label">Short description *</span>
                 <textarea name="dataset-__DATASET_INDEX__-new_description" rows="2"></textarea>
             </label>
             <p class="new-dataset-note">

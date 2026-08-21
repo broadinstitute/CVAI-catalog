@@ -28,7 +28,6 @@
 {% block content %}
 <div class="content model-page">
 
-    {# ===== Header ===== #}
     <div class="model-header">
         <div class="model-header-main">
             <div class="model-title-row">
@@ -36,11 +35,13 @@
                 {% if model.version %}<span class="version-badge">{{ model.version }}</span>{% endif %}
             </div>
 
-            <p class="model-org">
-                {%- if model.creator_org %}{{ model.creator_org }}{% endif -%}
-                {%- if model.family_name and model.family_name != model.name %} &CenterDot; {{ model.family_name }} family{% endif -%}
-                {%- if model.num_parameters %} &CenterDot; {{ '{:,}'.format(model.num_parameters) }} parameters{% endif -%}
-            </p>
+            {% if model.creator_org %}
+                <p class="model-org">
+                    {{ model.creator_org }}
+                    {# {%- if model.family_name and model.family_name != model.name %} &CenterDot; {{ model.family_name }} family{% endif -%} #}
+                    {# {%- if model.num_parameters %} &CenterDot; {{ '{:,}'.format(model.num_parameters) }} parameters{% endif -%} #}
+                </p>
+            {% endif %}
 
             {% if tags %}
                 <div class="model-tags">
@@ -52,11 +53,11 @@
                     {% endfor %}
                 </div>
             {% endif %}
+
+            
         </div>
 
         <div class="model-actions">
-            {# Placeholder: files will eventually be hosted and served from here. #}
-
             {# 
                 ORDER TO SERVE BUTTONS:
                     - ideally, we host model file and link to code
@@ -113,15 +114,13 @@
         </div>
     </div>
 
-    {# ===== Description ===== #}
     {% if model.description %}
         <p class="model-full-description">{{ model.description }}</p>
     {% endif %}
 
-    {# ===== Body grid ===== #}
     <div class="model-grid">
 
-        {# --- Specifications --- #}
+        {# model specs #}
         <section class="info-card {{ 'wide' if not (model.license_name and model.model_url) else ''}}">
             <h2 class="info-card-title"><span class="material-symbols-outlined">memory</span> Specifications</h2>
             <div class="spec-list">
@@ -138,7 +137,7 @@
             </div>
         </section>
 
-        {# --- License --- #}
+        {# license #}
         {% if model.license_name and model.model_url %}
             <section class="info-card">
                 <h2 class="info-card-title"><span class="material-symbols-outlined">gavel</span> License</h2>
@@ -192,7 +191,7 @@
             </section>
         {% endif %}
 
-        {# --- Paper --- #}
+        {# paper #}
         {% if paper %}
             <section class="info-card wide">
                 <h2 class="info-card-title"><span class="material-symbols-outlined">description</span> Publication</h2>
@@ -215,7 +214,7 @@
             </section>
         {% endif %}
 
-        {# --- Training data / datasets --- #}
+        {# datasets #}
         {% if datasets %}
             <section class="info-card wide">
                 <h2 class="info-card-title"><span class="material-symbols-outlined">database</span> Training &amp; evaluation data</h2>
@@ -253,7 +252,7 @@
             </section>
         {% endif %}
 
-        {# --- Capabilities & performance --- #}
+        {# outputs / performance #}
         {% if outputs %}
             <section class="info-card wide">
                 <h2 class="info-card-title"><span class="material-symbols-outlined">science</span> Capabilities &amp; performance</h2>

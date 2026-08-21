@@ -136,6 +136,7 @@ def parse_datasets(form):
                 'new_source_url': form.get(f'dataset-{i}-new_source_url', '').strip() or None,
                 'new_modality_id': to_int_or_none(form.get(f'dataset-{i}-new_modality_id')),
                 'new_description': form.get(f'dataset-{i}-new_description', '').strip() or None,
+                'n_subjects': form.get(f'dataset-{i}-new_n_subjects', '').strip() or None
             })
         else:
             dataset_id = to_int_or_none(dataset_id_raw)
@@ -295,11 +296,12 @@ def _insert_submission(cur, name, version, creator_org, description, code_url, m
     for dataset in datasets:
         if dataset['is_new']:
             cur.execute(
-                'INSERT INTO datasets (name, source_url, modality_id, notes, status) '
-                'VALUES (?, ?, ?, ?, ?)',
+                'INSERT INTO datasets (name, source_url, modality_id, notes, status, n_subjects) '
+                'VALUES (?, ?, ?, ?, ?, ?)',
                 (
                     dataset['new_name'], dataset['new_source_url'],
-                    dataset['new_modality_id'], dataset['new_description'], 'pending'
+                    dataset['new_modality_id'], dataset['new_description'], 
+                    'pending', dataset['n_subjects']
                 )
             )
             dataset_id = cur.lastrowid
