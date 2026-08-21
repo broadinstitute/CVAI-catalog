@@ -259,9 +259,9 @@ def get_model_detail(con, model_key=None, model_id=None):
 
 
 
+
 def get_subject_sum(con, model_key=None, model_id=None):
-    """
-    Sum all the subjects from all datasets for a model
+    """Sum all the subjects from the training and pretraining datasets for a model
     """
     con.row_factory = sqlite3.Row
     cur = con.cursor()
@@ -271,20 +271,18 @@ def get_subject_sum(con, model_key=None, model_id=None):
     else:
         where_clause, where_param = 'm.model_key = ?', model_key
 
-    # Datasets used, grouped so a dataset used for multiple roles (e.g. train + test)
-    # appears once with all its roles collected together.
     cur.execute(
-        f'SELECT d.dataset_id, d.n_subjects, md.role '
-        f'FROM model_datasets md '
-        f'JOIN datasets d ON md.dataset_id = d.dataset_id '
-        f'JOIN models m ON md.model_id = m.model_id '
-        f'WHERE {where_clause}',
+        f"SELECT d.dataset_id, d.n_subjects, md.role "
+        f"FROM model_datasets md "
+        f"JOIN datasets d ON md.dataset_id = d.dataset_id "
+        f"JOIN models m ON md.model_id = m.model_id "
+        f"WHERE {where_clause} "
+        f"AND md.role IN ('train', 'pretrain')",
         (where_param,)
     )
     
     datasets = {}
     for row in cur.fetchall():
-        # Initialize 'roles' as an empty list to prevent KeyErrors
         ds = datasets.setdefault(row['dataset_id'], {
             'n_subjects': row['n_subjects'],
             'roles': []

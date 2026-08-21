@@ -37,15 +37,17 @@
         </ul>
         <p style="text-align: center;">We have tried to include <b style="font-weight: 550;">all applicable models with either public training code or model weights</b>, and have selected some paper-only models.</p>
         
-        <a class="view-models-link view-models-link-in-body" href="{{ url_for('submit.submit_form') }}" style="margin-top: 26px;">
-            {# <div class="view-models-link-text-container"> #}
-                Submit a Model 
-                <div class="view-models-arrow-container">
-                    <span class="material-symbols-outlined">upload</span>
-                </div>
+        {% if show_submission %}
+            <a class="view-models-link view-models-link-in-body" href="{{ url_for('submit.submit_form') }}" style="margin-top: 26px;">
+                {# <div class="view-models-link-text-container"> #}
+                    Submit a Model 
+                    <div class="view-models-arrow-container">
+                        <span class="material-symbols-outlined">upload</span>
+                    </div>
 
-            {# </div> #}
-        </a>
+                {# </div> #}
+            </a>
+        {% endif %}
     </div>
 
 </div>

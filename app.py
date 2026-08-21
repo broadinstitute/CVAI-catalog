@@ -16,10 +16,10 @@ from submit import submit_bp # flask blueprint for model submission
 from admin import admin_bp # flask blueprint for admin login+dashboard
 
 base_dir = os.path.dirname(os.path.abspath(__file__))
-
 template_dir = os.path.join(base_dir, 'templates')
 
 app = Flask(__name__, template_folder=template_dir)
+
 
 app.secret_key = os.environ.get('SECRET_KEY', 'dev-insecure-secret-key-change-in-prod')
 app.config['MAX_CONTENT_LENGTH'] = int(os.environ.get('MAX_UPLOAD_SIZE_BYTES', 2 * 1024 ** 3)) # allow large file uploads for model weights
@@ -32,6 +32,8 @@ app.register_blueprint(admin_bp)
 
 @app.route('/')
 def serve_home():
+    show_submission = (os.environ.get('FLASK_ENV', 'development') != 'preview')
+    # print(show_submission)
     con = sqlite3.connect(DATABASE_PATH)
     cur = con.cursor()
 
@@ -49,11 +51,12 @@ def serve_home():
         'Public Models': model_count,
         'Diseases & Traits': target_count
     }
-    return render_template('public/index.jinja', title='Home', homepage_stats=stats)
+    return render_template('main/index.jinja', title='Home', homepage_stats=stats, show_submission=show_submission)
 
 @app.route('/about')
 def serve_about_page():
-    return render_template('public/about.jinja', title='Included Models')
+    show_submission = (os.environ.get('FLASK_ENV', 'development') != 'preview')
+    return render_template('main/about.jinja', title='Included Models', show_submission=show_submission)
 
 
 def make_base_filters(con, cur):
@@ -376,7 +379,7 @@ def serve_catalog():
             tag['url'] = url_for('serve_catalog', **tag_args)
 
     return render_template(
-        'public/catalog.jinja',
+        'main/catalog.jinja',
         title='Catalog', 
         main_filters=filters, 
         num_filters=num_filters, 
@@ -413,7 +416,7 @@ def serve_model_page(model_key):
         tag['url'] = url_for('serve_catalog', **{tag['group_table']: tag['group_id']})
 
     return render_template(
-        'public/model.jinja',
+        'main/model.jinja',
         title=detail['model']['name'],
         model=detail['model'],
         tags=tags,
@@ -537,4 +540,4 @@ def verify_model(model_id):
 def handle_exception(e):
     """Return JSON instead of HTML for HTTP errors."""
     # start with the correct headers and status code from the error
-    return render_template('public/error.jinja', code=e.code, name=e.name, desc=e.description), e.code
+    return render_template('main/error.jinja', code=e.code, name=e.name, desc=e.description), e.code
