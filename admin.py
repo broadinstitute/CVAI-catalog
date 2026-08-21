@@ -52,7 +52,7 @@ def login():
         error = 'Invalid username or password.'
 
     return render_template(
-        os.path.join('admin', 'login.jinja'),
+        'admin/login.jinja',
         title='Admin Login',
         error=error,
         csrf_token=generate_csrf_token(),
@@ -89,7 +89,7 @@ def dashboard():
     con.close()
 
     return render_template(
-        os.path.join('admin', 'dashboard.jinja'),
+        'admin/dashboard.jinja',
         title='Admin Dashboard',
         pending=pending,
         all_models=all_models,

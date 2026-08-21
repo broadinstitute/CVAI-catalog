@@ -170,7 +170,7 @@ def submit_form():
     con.close()
 
     return render_template(
-        os.path.join('public', 'submit.jinja'),
+        'public/submit.jinja',
         title='Submit a Model',
         submitted=submitted,
         csrf_token=generate_csrf_token(),
@@ -182,7 +182,7 @@ def submit_form():
 def submitted_test_page():
     submitted = True
     return render_template(
-        os.path.join('public', 'submit.jinja'),
+        'public/submit.jinja',
         title='Submit a Model',
         submitted=submitted,
         csrf_token=generate_csrf_token(),

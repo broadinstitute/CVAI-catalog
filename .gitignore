@@ -111,3 +111,5 @@ databases/
 
 # My notes
 notes.txt
+.vercel
+.env*
