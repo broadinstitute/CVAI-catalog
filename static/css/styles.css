@@ -111,8 +111,9 @@ body {
     position: absolute;
 
 
-    bottom: 16px;
-    left: 24px;
+    bottom: 12px;
+    left: 20px;
+    right: 20px;
 
     color: var(--dark-gray-1);
 

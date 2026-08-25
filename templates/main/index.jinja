@@ -7,7 +7,7 @@
 {% block extranav %}
     <a class="view-models-link" href="{{ url_for('serve_catalog') }}" style="margin-bottom: 16px;">
         {# <div class="view-models-link-text-container"> #}
-            View Models 
+            Explore Catalog 
             <div class="view-models-arrow-container">
                 <span class="material-symbols-outlined">arrow_forward</span>
             </div>
@@ -17,7 +17,7 @@
     {% if show_submission %}
         <a class="view-models-link" href="{{ url_for('submit.submit_form') }}" style="margin-bottom: 16px;">
             {# <div class="view-models-link-text-container"> #}
-                Submit a Model 
+                Submit a Model
                 <div class="view-models-arrow-container">
                     <span class="material-symbols-outlined">upload</span>
                 </div>
@@ -27,7 +27,7 @@
     {% endif %}
     <a class="view-models-link" href="{{ url_for('serve_about_page') }}">
         {# <div class="view-models-link-text-container"> #}
-            Included Models 
+            Inclusion Criteria 
             <div class="view-models-arrow-container">
                 <span class="material-symbols-outlined">help</span>
             </div>
@@ -38,6 +38,29 @@
 
 {% block content %}
 <div class="content">
+    <div class="homepage-title">
+        <h1>A curated catalog of published cardiovascular AI models</h1>
+
+        <h3>Explore models across ECG, echocardiography, cardiac CT, MRI, angiography, EHR, and multimodal data, with links to code, model weights, publications, and other key metadata.</h3>
+    </div>
+
+    <div class="homepage-links">
+        <a class="view-models-link view-models-link-in-body primary-link" href="{{ url_for('serve_catalog') }}">
+            Explore the Catalog
+            <div class="view-models-arrow-container">
+                <span class="material-symbols-outlined">north_east</span>
+            </div>
+        </a>
+        <a class="view-models-link view-models-link-in-body" href="{{ url_for('submit.submit_form') }}">
+            Submit a Model
+            <div class="view-models-arrow-container">
+                <span class="material-symbols-outlined">upload</span>
+            </div>
+        </a>
+    </div>
+
+    <hr>
+
     <div class="homepage-stats">
         {% for stat in homepage_stats %}
             <div class="homepage-stat">
@@ -48,18 +71,16 @@
     </div>
     {# <h2>Included Models</h2> #}
     <div class="homepage-content-text">
-        <p>
+        {# <p>
             This catalog covers all cardiovascular AI models with publicly available code and/or pretrained weights, plus a curated number of paper-only models.
             Our database includes information on each models' clinical target, modality, specific architecture, license, and more. 
             You can download model weights directly from this site, find the source code used to train and test each model, and view papers about these models.
+        </p> #}
+        <p>
+            This catalog includes cardiovascular AI models with publicly available code and/or pretrained weights, along with a curated selection of paper-only models.
+            Each entry includes information on the model's target disease/trait, input modality, architecture, license, and related publications.
+            When available, users can access model weights and source code directly from the catalog.
         </p>
-        <a class="view-models-link view-models-link-in-body" href="{{ url_for('serve_catalog') }}">
-            View Model Catalog
-            <div class="view-models-arrow-container">
-                <span class="material-symbols-outlined">north_east</span>
-            </div>
-            
-        </a>
         {# <h2>Included Models</h2>
         <p> 
             <b>The models in our catalog all fit into the criteria below:</b>
@@ -79,6 +100,20 @@
             </ul>
         </ul>
         <p style="text-align: center;">We have tried to include <b style="font-weight: 550;">all applicable models with either public training code or model weights</b>, and have selected some paper-only models.</p> #}
+    </div>
+    <div class="homepage-matter-container">
+        <div class="homepage-matter">
+            <h3>Curated</h3>
+            <p>Cardiovascular AI models organized using defined inclusion criteria</p>
+        </div>
+        <div class="homepage-matter">
+            <h3>Searchable</h3>
+            <p>Filter by modality, disease, task type, architecture, framework, and availability</p>
+        </div>
+        <div class="homepage-matter">
+            <h3>Open Resources</h3> {# dont love this title #}
+            <p>Access code, model weights, publications, and licensing information when available</p>
+        </div>
     </div>
 </div>
 <div style="flex: 1;"></div>
