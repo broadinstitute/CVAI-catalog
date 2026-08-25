@@ -183,6 +183,7 @@ def get_model_detail(con, model_key=None, model_id=None):
     cur.execute(
         'SELECT md.role, d.dataset_id, d.name, d.source_url, d.n_subjects, '
         '       d.country, d.collection_period, d.demographics_summary, '
+        '       d.demographics_completeness, d.modality_id, '
         '       d.status, d.notes, mod.name AS modality_name '
         'FROM model_datasets md JOIN datasets d ON md.dataset_id = d.dataset_id '
         'LEFT JOIN modalities mod ON d.modality_id = mod.modality_id '
@@ -200,6 +201,8 @@ def get_model_detail(con, model_key=None, model_id=None):
             'country': row['country'],
             'collection_period': row['collection_period'],
             'demographics_summary': row['demographics_summary'],
+            'demographics_completeness': row['demographics_completeness'],
+            'modality_id': row['modality_id'],
             'status': row['status'],
             'notes': row['notes'],
             'modality_name': row['modality_name'],
@@ -211,8 +214,8 @@ def get_model_detail(con, model_key=None, model_id=None):
 
     # Outputs (what the model predicts) with any attached performance metrics.
     cur.execute(
-        'SELECT o.output_id, tt.name AS task, ct.name AS target, '
-        '       o.output_data_type, o.unit, o.description '
+        'SELECT o.output_id, o.task_type_id, o.clinical_target_id, tt.name AS task, ct.name AS target, '
+        '       o.output_data_type, o.unit, o.num_classes, o.vector_dim, o.description '
         'FROM outputs o '
         'LEFT JOIN task_types tt      ON o.task_type_id = tt.task_type_id '
         'LEFT JOIN clinical_targets ct ON o.clinical_target_id = ct.clinical_target_id '
@@ -223,8 +226,10 @@ def get_model_detail(con, model_key=None, model_id=None):
     outputs = [dict(row) for row in cur.fetchall()]
 
     cur.execute(
-        'SELECT o.output_id, mt.name AS metric, pm.value, pm.ci_low, pm.ci_high, '
-        '       pm.evaluation_kind, pm.eval_dataset_label '
+        'SELECT o.output_id, pm.metric_id, pm.metric_type_id, mt.name AS metric, '
+        '       pm.value, pm.ci_low, pm.ci_high, pm.dataset_id AS eval_dataset_id, '
+        '       pm.evaluation_kind, pm.eval_dataset_label, pm.subgroup, '
+        '       pm.notes AS metric_notes, pm.source_url AS metric_source_url '
         'FROM performance_metrics pm '
         'JOIN outputs o        ON pm.output_id = o.output_id '
         'JOIN metric_types mt  ON pm.metric_type_id = mt.metric_type_id '

@@ -64,9 +64,14 @@
                             {%- if model.date_added %} &CenterDot; submitted {{ model.date_added }}{% endif -%}
                         </p>
                     </div>
-                    <button type="button" class="add-button toggle-details-button">
-                        <span class="material-symbols-outlined">expand_more</span> Details
-                    </button>
+                    <div class="pending-card-header-buttons">
+                        <a class="add-button" href="{{ url_for('admin.edit_model', model_id=model.model_id) }}" style="text-decoration: none !important;">
+                            <span class="material-symbols-outlined">description</span> Edit
+                        </a>
+                        <button type="button" class="add-button toggle-details-button">
+                            <span class="material-symbols-outlined">expand_more</span> Details
+                        </button>
+                    </div>
                 </div>
 
                 <p class="pending-description">{{ model.description }}</p>
@@ -161,7 +166,7 @@
         <h2 class="admin-section-title"><span class="material-symbols-outlined">folder_data</span> All models ({{ all_models|length }})</h2>
         <table class="all-models-table">
             <thead>
-                <tr><th>Model</th><th class="center-cell">License</th><th class="center-cell">Status</th><th class="center-cell">Links</th><th class="center-cell">Actions</th></tr>
+                <tr><th>Model</th>{#<th class="center-cell">License</th>#}<th class="center-cell">Status</th><th class="center-cell">Links</th><th class="center-cell">Actions</th></tr>
             </thead>
             <tbody>
                 {% for m in all_models %}
@@ -177,7 +182,7 @@
                             {% if m.creator_org %}<span class="org-subtext" style="margin-top: 3px;">{{ m.creator_org }}</span>{% endif %}
                         </div>
                         </td>
-                        <td class="center-cell">{{ m.license_name or '—' }}</td>
+                        {# <td class="center-cell">{{ m.license_name or '—' }}</td> #}
                         <td class="center-cell">{{ status_badge(m.status) }}</td>
                         <td class="links-cell">
                         <div class="links-cell-content">
@@ -195,6 +200,9 @@
                         <td class="all-models-actions">
                         <div class="action-cell-content">
                             <div class="action-cell-top-buttons">
+                            <a class="add-button" href="{{ url_for('admin.edit_model', model_id=m.model_id) }}" style="text-decoration: none !important;">
+                                <span class="material-symbols-outlined">description</span> Edit
+                            </a>
                             {% if m.status in ('approved', 'hidden') %}
                                 <form method="post" action="{{ url_for('admin.toggle_hidden', model_id=m.model_id) }}">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -204,7 +212,7 @@
                                     </button>
                                 </form>
                             {% endif %}
-                            <button type="button" class="add-button toggle-upload-button">
+                            {# <button type="button" class="add-button toggle-upload-button">
                                 <span class="material-symbols-outlined">upload</span> Upload&nbsp;file
                             </button>
                             </div>
@@ -212,7 +220,7 @@
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <input type="file" name="file" required>
                                 <button type="submit" class="add-button">Upload</button>
-                            </form>
+                            </form> #}
                         </div>
                         </td>
                     </tr>

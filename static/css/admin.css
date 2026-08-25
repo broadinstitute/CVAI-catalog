@@ -275,6 +275,11 @@ input[type="file"] {
     justify-content: space-between;
     gap: 12px;
 }
+.pending-card-header-buttons {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
 .pending-card-header h3 {
     margin: 0;
     font-size: 18px;

@@ -1,0 +1,128 @@
+.edit-model-page .content.admin-page {
+    max-width: 900px;
+}
+
+.edit-model-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+.edit-model-subtitle {
+    margin: 0;
+    font-size: 13px;
+    color: var(--dark-gray-1);
+}
+
+/* help/info callouts inside form-cards */
+.info-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    background-color: color-mix(in srgb, var(--accent-color) 8%, white);
+    border: 1.5px solid color-mix(in srgb, var(--accent-color) 25%, var(--light-gray-2));
+    border-radius: 6px;
+    padding: 6px 11px;
+    margin: -2px 0 16px 0;
+}
+.info-box .material-symbols-outlined {
+    font-size: 17px;
+    color: var(--accent-color);
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+.info-box p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #333;
+}
+
+
+
+/* distinguish "this already exists" blocks from freshly-added ones */
+.existing-dataset-block,
+.existing-output-block {
+    border-left: 3px solid var(--accent-color);
+}
+#datasets-container .dataset-block:first-child, #outputs-container .output-block:first-child {
+    margin-top: 14px;
+}
+.id-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--dark-gray-1);
+    background-color: var(--light-gray-2);
+    padding: 2px 8px;
+    border-radius: 100px;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+
+.danger-checkbox-row {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--dark-accent-color);
+    white-space: nowrap;
+    pointer-events: auto;
+}
+
+.marked-for-removal {
+    opacity: 0.45;
+    pointer-events: none;
+}
+.mark-remove-checkbox {
+    color: var(--dark-accent-color) !important;
+    accent-color: var(--dark-accent-color);
+    pointer-events: auto;
+    cursor: pointer;
+}
+/* .marked-for-removal input,
+.marked-for-removal select,
+.marked-for-removal textarea {
+    text-decoration: line-through;
+} */
+
+.metrics-table td.center-cell {
+    text-align: center;
+}
+
+/* files list */
+.file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    background-color: white;
+    border: 1.5px solid var(--light-gray-2);
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+.file-item form {
+    margin: 0;
+}
+.file-type-badge {
+    font-size: 11px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    background-color: var(--light-gray-2);
+    color: var(--dark-gray-1);
+    padding: 2px 9px;
+    border-radius: 100px;
+    margin-right: 8px;
+}
+
+@media (max-width: 899px) {
+    .edit-model-header {
+        flex-direction: column;
+    }
+}

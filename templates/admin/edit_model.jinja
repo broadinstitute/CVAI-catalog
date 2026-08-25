@@ -1,0 +1,639 @@
+{% extends "layout.jinja" %}
+
+{% block extrahead %}
+    <link rel="stylesheet" href="{{ versioned_static('css/submit.css') }}">
+    <link rel="stylesheet" href="{{ versioned_static('css/admin.css') }}">
+    <link rel="stylesheet" href="{{ versioned_static('css/edit_model.css') }}">
+{% endblock %}
+
+{% block extranav %}
+    <a class="back-to-catalog-link" href="{{ url_for('admin.dashboard') }}">
+        <div class="back-to-catalog-arrow-container">
+            <span class="material-symbols-outlined">arrow_back</span>
+        </div>
+        Back to Dashboard
+    </a>
+
+    <form method="post" action="{{ url_for('admin.logout') }}" class="logout-form" style="display: flex; justify-content: center;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="back-to-catalog-link" type="submit" style="width: unset; margin-left: 0; text-align: left;">
+            <div class="back-to-catalog-arrow-container">
+                <span class="material-symbols-outlined">logout</span>
+            </div>
+            Log Out
+        </button>
+    </form>
+{% endblock %}
+
+{% macro info_box(text) %}
+    <div class="info-box"><span class="material-symbols-outlined">help</span><p>{{ text|safe }}</p></div>
+{% endmacro %}
+
+{% block content %}
+<div class="content admin-page edit-model-page">
+
+    <div class="edit-model-header">
+        <div>
+            <h1 class="admin-title" style="margin-bottom: 4px;">Edit Model</h1>
+            <p class="edit-model-subtitle">{{ model.name }}{% if model.creator_org %} &CenterDot; {{ model.creator_org }}{% endif %} &CenterDot; ID {{ model.model_id }}</p>
+        </div>
+        {% if model.status in ('approved', 'hidden') and model.model_key %}
+            <a class="add-button" href="{{ url_for('serve_model_page', model_key=model.model_key) }}" target="_blank" rel="noopener noreferrer" style="text-decoration: none !important;">
+                <span class="material-symbols-outlined">open_in_new</span> View public page
+            </a>
+        {% endif %}
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('admin.update_model', model_id=model.model_id) }}" autocomplete="off" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">flag</span> Catalog status</h2>
+            {{ info_box("<b>pending</b>: awaiting review, not shown publicly. <b>approved</b>: live in the catalog. <b>hidden</b>: approved but temporarily removed from public view. <b>rejected</b>: reviewed and declined.") }}
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">Status</span>
+                    <select name="status">
+                        {% for s in ['pending', 'approved', 'hidden', 'rejected'] %}
+                            <option value="{{ s }}" {{ 'selected' if model.status == s }}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+            <label class="field">
+                <span class="field-label">Admin notes <span class="optional-tag">internal only, never shown publicly</span></span>
+                <textarea name="admin_notes" rows="4">{{ model.admin_notes or '' }}</textarea>
+            </label>
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">description</span> Basic info</h2>
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">Model name *</span>
+                    <input type="text" name="name" value="{{ model.name }}" required>
+                </label>
+                <label class="field">
+                    <span class="field-label">Version{# <span class="optional-tag">only if it matters for finding this file</span> #}</span>
+                    <input type="text" name="version" value="{{ model.version or '' }}" placeholder="e.g. v1.2">
+                </label>
+                <label class="field">
+                    <span class="field-label">Creator / organization{# <span class="optional-tag">keep consistent with other entries</span>#}</span>
+                    <input type="text" name="creator_org" value="{{ model.creator_org or '' }}">
+                </label>
+            </div>
+            <label class="field">
+                <span class="field-label">Description</span>
+                <textarea name="description" rows="6">{{ model.description or '' }}</textarea>
+            </label>
+            <label class="field" style="margin-bottom: 0;">
+                <span class="field-label">Model key <span class="optional-tag">used in the public URL (must be unique)</span></span>
+                <input type="text" name="model_key" value="{{ model.model_key or '' }}">
+            </label>
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">code</span> Sources &amp; license</h2>
+            {{ info_box("<b>Fully public</b>: fill both URLs. <b>Code public, weights not</b>: fill Code URL, leave Model URL blank (license should then be blank too - it represents the weights' license). <b>Weights public, code not</b>: fill Model URL, leave Code URL blank. <b>Paper-only</b>: leave both blank, but a paper below is then required. Never link to a clinical API/tool - link to the actual source.") }}
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">Code source URL</span>
+                    <input type="url" name="code_url" value="{{ model.code_url or '' }}" placeholder="https://github.com/...">
+                </label>
+                <label class="field">
+                    <span class="field-label">Model / weights URL</span>
+                    <input type="url" name="model_url" value="{{ model.model_url or '' }}" placeholder="https://huggingface.co/...">
+                </label>
+            </div>
+            <label class="field" style="margin-bottom: 0;">
+                <span class="field-label">License (of the model weights, not the code) <span class="optional-tag">leave blank if unstated/unknown</span></span>
+                <select name="license_id">
+                    <option value="">— None / unknown —</option>
+                    {% for l in licenses %}<option value="{{ l.id }}" {{ 'selected' if model.license_id == l.id }}>{{ l.name }}</option>{% endfor %}
+                </select>
+            </label>
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">category</span> Classification</h2>
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">Architecture</span>
+                    <select name="architecture_id">
+                        <option value="">— None —</option>
+                        {% for a in architectures %}<option value="{{ a.id }}" {{ 'selected' if model.architecture_id == a.id }}>{{ a.name }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label class="field">
+                    <span class="field-label">Framework</span>
+                    <select name="framework_id">
+                        <option value="">— None —</option>
+                        {% for f in frameworks %}<option value="{{ f.id }}" {{ 'selected' if model.framework_id == f.id }}>{{ f.name }}</option>{% endfor %}
+                    </select>
+                </label>
+            </div>
+            <label class="field">
+                <span class="field-label">Architecture detail <span class="optional-tag">optional</span></span>
+                <input type="text" name="architecture_detail" value="{{ model.architecture_detail or '' }}" placeholder="e.g. ResNet + Transformer hybrid">
+            </label>
+
+            {# <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">Parameter count</span>
+                    <input type="number" name="num_parameters" min="0" value="{{ model.num_parameters or '' }}">
+                </label>
+                <label class="field">
+                    <span class="field-label">Parameter count note</span>
+                    <input type="text" name="param_count_note" value="{{ model.param_count_note or '' }}" placeholder="e.g. encoder only">
+                </label>
+            </div> #}
+
+            <div class="field">
+                <span class="field-label">Input modality (what the model consumes)</span>
+                <div class="checkbox-grid">
+                    {% for m in modalities %}
+                        <label class="checkbox-row"><input type="checkbox" name="input_modality_ids" value="{{ m.id }}" {{ 'checked' if m.id in input_modality_ids }}><span>{{ m.name }}</span></label>
+                    {% endfor %}
+                </div>
+            </div>
+            {# <div class="field" style="margin-bottom: 0;">
+                <span class="field-label">Output modality <span class="optional-tag">only for generative models producing e.g. images/signals</span></span>
+                <div class="checkbox-grid">
+                    {% for m in modalities %}
+                        <label class="checkbox-row"><input type="checkbox" name="output_modality_ids" value="{{ m.id }}" {{ 'checked' if m.id in output_modality_ids }}><span>{{ m.name }}</span></label>
+                    {% endfor %}
+                </div>
+            </div> #}
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">flag</span> Provenance</h2>
+            {# {{ info_box("Tracks how/when this model was found. 'Needs review' flags it for a follow-up look; it does not affect what's shown publicly.") }} #}
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">Source type</span>
+                    <input type="text" name="prov_source_type" value="{{ (provenance.source_type or '') if provenance else '' }}" placeholder="e.g. GitHub, Paper, Hugging Face">
+                </label>
+                <label class="field">
+                    <span class="field-label">Scraped by / date <span class="optional-tag">read-only history</span></span>
+                    <input type="text" value="{{ (provenance.scraped_by or '') if provenance else '' }}{% if provenance and provenance.date_scraped %} &middot; {{ provenance.date_scraped }}{% endif %}" disabled>
+                </label>
+            </div>
+            {# <label class="checkbox-row">
+                <input type="checkbox" name="prov_needs_review" {{ 'checked' if provenance and provenance.needs_review }}>
+                <span>Needs review</span>
+            </label>
+            <label class="checkbox-row" style="margin-bottom: 0;">
+                <input type="checkbox" name="prov_source_url_verified" {{ 'checked' if provenance and provenance.source_url_verified }}>
+                <span>Source URL verified</span>
+            </label> #}
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">description</span> Publication</h2>
+            {{ info_box("Almost every model should have exactly one linked paper. Leave the title blank only for a true paper-only-vs-no-paper edge case; don't fabricate a paper that doesn't exist.") }}
+            <input type="hidden" name="paper_id" value="{{ (paper.paper_id or '') if paper else '' }}">
+            <div class="field-grid">
+                <label class="field" style="grid-column: 1 / -1;">
+                    <span class="field-label">Paper title</span>
+                    <input type="text" name="paper_title" value="{{ (paper.title or '') if paper else '' }}">
+                </label>
+                <label class="field">
+                    <span class="field-label">Authors</span>
+                    <input type="text" name="paper_authors" value="{{ (paper.authors or '') if paper else '' }}">
+                </label>
+                <label class="field">
+                    <span class="field-label">Venue</span>
+                    <input type="text" name="paper_venue" value="{{ (paper.venue or '') if paper else '' }}" placeholder="e.g. Nature Medicine">
+                </label>
+                <label class="field">
+                    <span class="field-label">Year</span>
+                    <input type="number" name="paper_year" min="1990" max="2100" value="{{ (paper.year or '') if paper else '' }}">
+                </label>
+                <label class="field">
+                    <span class="field-label">DOI</span>
+                    <input type="text" name="paper_doi" value="{{ (paper.doi or '') if paper else '' }}">
+                </label>
+                <label class="field" style="grid-column: 1 / -1;">
+                    <span class="field-label">Paper URL</span>
+                    <input type="url" name="paper_url" value="{{ (paper.url or '') if paper else '' }}">
+                </label>
+                <label class="field" style="grid-column: 1 / -1; margin-bottom: 0;">
+                    <span class="field-label">Relationship to this model</span>
+                    <select name="paper_relationship">
+                        {% for rel in ['original', 'validation', 'other'] %}
+                            <option value="{{ rel }}" {{ 'selected' if paper and paper.relationship == rel }}>{{ rel }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">database</span> Training &amp; evaluation data</h2>
+            {{ info_box("Editing a dataset's fields here changes that dataset record everywhere it's used, not just for this model. \"Unlink\" only removes this model's association - it doesn't delete the dataset.") }}
+
+            <div class="existing-datasets-container" style="display: flex; flex-direction: column; gap: 14px;">
+                {% for ds in datasets %}
+                    <div class="existing-dataset-block dataset-block" data-linked-dataset="{{ ds.dataset_id }}">
+                        <div class="dataset-block-header">
+                            <h3>{{ ds.name }} <span class="id-badge">dataset #{{ ds.dataset_id }}</span></h3>
+                            <label class="checkbox-row danger-checkbox-row mark-remove-checkbox" style="margin: 0;">
+                                <input type="checkbox" name="linked-{{ ds.dataset_id }}-remove">
+                                <span>Unlink from this model</span>
+                            </label>
+                        </div>
+                        <div class="field-grid">
+                            <label class="field">
+                                <span class="field-label">Dataset name</span>
+                                <input type="text" name="linked-{{ ds.dataset_id }}-name" value="{{ ds.name }}">
+                            </label>
+                            <label class="field">
+                                <span class="field-label">Modality</span>
+                                <select name="linked-{{ ds.dataset_id }}-modality_id">
+                                    <option value="">— None —</option>
+                                    {% for m in modalities %}<option value="{{ m.id }}" {{ 'selected' if ds.modality_id == m.id }}>{{ m.name }}</option>{% endfor %}
+                                </select>
+                            </label>
+                        </div>
+                        <label class="field">
+                            <span class="field-label">Source URL <span class="optional-tag">blank if private</span></span>
+                            <input type="url" name="linked-{{ ds.dataset_id }}-source_url" value="{{ ds.source_url or '' }}">
+                        </label>
+                        <div class="field-grid">
+                            <label class="field">
+                                <span class="field-label">Subject count</span>
+                                <input type="number" name="linked-{{ ds.dataset_id }}-n_subjects" value="{{ ds.n_subjects or '' }}">
+                            </label>
+                            <label class="field">
+                                <span class="field-label">Country</span>
+                                <input type="text" name="linked-{{ ds.dataset_id }}-country" value="{{ ds.country or '' }}">
+                            </label>
+                            <label class="field">
+                                <span class="field-label">Collection period</span>
+                                <input type="text" name="linked-{{ ds.dataset_id }}-collection_period" value="{{ ds.collection_period or '' }}" placeholder="e.g. 2015-2019">
+                            </label>
+                        </div>
+                        <label class="field">
+                            <span class="field-label">Demographics summary</span>
+                            <textarea name="linked-{{ ds.dataset_id }}-demographics_summary" rows="2">{{ ds.demographics_summary or '' }}</textarea>
+                        </label>
+                        <div class="field-grid">
+                            {# <label class="field">
+                                <span class="field-label">Demographics completeness</span>
+                                <select name="linked-{{ ds.dataset_id }}-demographics_completeness">
+                                    <option value="">— Unset —</option>
+                                    {% for c in ['unknown', 'partial', 'full'] %}
+                                        <option value="{{ c }}" {{ 'selected' if ds.demographics_completeness == c }}>{{ c }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label> #}
+                            <label class="field">
+                                <span class="field-label">Dataset status</span>
+                                <select name="linked-{{ ds.dataset_id }}-status">
+                                    {% for s in ['approved', 'pending', 'rejected'] %}
+                                        <option value="{{ s }}" {{ 'selected' if ds.status == s }}>{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                        </div>
+                        <label class="field" style="margin-bottom: 0;">
+                            <span class="field-label">Notes</span>
+                            <textarea name="linked-{{ ds.dataset_id }}-notes" rows="2">{{ ds.notes or '' }}</textarea>
+                        </label>
+
+                        <div class="field" style="margin-top: 14px; margin-bottom: 0;">
+                            <span class="field-label">Used for</span>
+                            <div class="checkbox-grid roles-grid">
+                                {% for role in ['train', 'validation', 'test', 'pretrain'] %}
+                                    <label class="checkbox-row"><input type="checkbox" name="linked-{{ ds.dataset_id }}-roles" value="{{ role }}" {{ 'checked' if role in ds.roles }}><span>{{ role }}</span></label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div id="datasets-container"></div>
+            <button type="button" class="add-button" id="add-dataset-button">
+                <span class="material-symbols-outlined">add</span> Link another dataset
+            </button>
+
+            <label class="field" style="margin-top: 16px; margin-bottom: 0;">
+                <span class="field-label">Additional notes (free text, shown to admins only through this field's raw value) <span class="optional-tag">optional</span></span>
+                <textarea name="training_datasets_raw" rows="2">{{ model.training_datasets_raw or '' }}</textarea>
+            </label>
+        </section>
+
+        <section class="form-card">
+            <h2 class="form-card-title"><span class="material-symbols-outlined">science</span> Outputs &amp; performance</h2>
+            {{ info_box("One block per distinct task the model performs. Only add metrics reported by model creators.") }}
+
+            <div class="existing-outputs-container" style="display: flex; flex-direction: column; gap: 14px;">
+                {% for output in outputs %}
+                    <div class="existing-output-block output-block" data-output-id="{{ output.output_id }}">
+                        <div class="output-block-header">
+                            <h3>Output <span class="id-badge">#{{ output.output_id }}</span></h3>
+                            <label class="checkbox-row danger-checkbox-row mark-remove-checkbox" style="margin: 0;">
+                                <input type="checkbox" name="output-{{ output.output_id }}-remove">
+                                <span>Delete this output &amp; its metrics</span>
+                            </label>
+                        </div>
+                        <div class="field-grid" style="margin-bottom: 0;">
+                            <label class="field">
+                                <span class="field-label">Task type</span>
+                                <select name="output-{{ output.output_id }}-task_type_id">
+                                    <option value="">— None —</option>
+                                    {% for t in task_types %}<option value="{{ t.id }}" {{ 'selected' if output.task_type_id == t.id }}>{{ t.name }}</option>{% endfor %}
+                                </select>
+                            </label>
+                            <label class="field">
+                                <span class="field-label">Disease or trait</span>
+                                <select name="output-{{ output.output_id }}-clinical_target_id">
+                                    <option value="">— None —</option>
+                                    {% for c in clinical_targets %}<option value="{{ c.id }}" {{ 'selected' if output.clinical_target_id == c.id }}>{{ c.name }}</option>{% endfor %}
+                                </select>
+                            </label>
+                        </div>
+                        <label class="field">
+                            <span class="field-label">Output description</span>
+                            <input type="text" name="output-{{ output.output_id }}-description" value="{{ output.description or '' }}" placeholder="e.g. Predicts probability of atrial fibrillation within 1 year">
+                        </label>
+                        {# <div class="field-grid">
+                            <label class="field">
+                                <span class="field-label">Output data type <span class="optional-tag">e.g. scalar, mask, vector, bbox</span></span>
+                                <input type="text" name="output-{{ output.output_id }}-output_data_type" value="{{ output.output_data_type or '' }}">
+                            </label>
+                            <label class="field">
+                                <span class="field-label">Unit</span>
+                                <input type="text" name="output-{{ output.output_id }}-unit" value="{{ output.unit or '' }}">
+                            </label>
+                            <label class="field">
+                                <span class="field-label">Num classes</span>
+                                <input type="number" name="output-{{ output.output_id }}-num_classes" value="{{ output.num_classes or '' }}">
+                            </label>
+                            <label class="field">
+                                <span class="field-label">Vector dim</span>
+                                <input type="number" name="output-{{ output.output_id }}-vector_dim" value="{{ output.vector_dim or '' }}">
+                            </label>
+                        </div> #}
+
+                        <table class="metrics-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 135px;">Metric</th>
+                                    <th style="width: 60px;">Value</th>
+                                    <th style="width: 60px;">CI low</th>
+                                    <th style="width: 60px;">CI high</th>
+                                    <th style="width: 90px;">Eval kind</th>
+                                    <th style="min-width: 120px;">Eval label</th>
+                                    <th style="min-width: 120px;">Eval dataset</th>
+                                    <th>Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody class="metrics-tbody">
+                                {% for m in output.metrics %}
+                                    <tr class="metric-row" style="display: table-row;">
+                                        <td>
+                                            <select name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-metric_type_id">
+                                                {% for mt in metric_types %}<option value="{{ mt.id }}" {{ 'selected' if m.metric_type_id == mt.id }}>{{ mt.name }}</option>{% endfor %}
+                                            </select>
+                                        </td>
+                                        <td><input type="number" step="any" name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-value" value="{{ m.value }}"></td>
+                                        <td><input type="number" step="any" name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-ci_low" value="{{ m.ci_low if m.ci_low is not none else '' }}"></td>
+                                        <td><input type="number" step="any" name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-ci_high" value="{{ m.ci_high if m.ci_high is not none else '' }}"></td>
+                                        <td>
+                                            <select name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-evaluation_kind">
+                                                {% for k in ['unknown', 'internal', 'external'] %}<option value="{{ k }}" {{ 'selected' if m.evaluation_kind == k }}>{{ k }}</option>{% endfor %}
+                                            </select>
+                                        </td>
+                                        <td><input type="text" name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-eval_dataset_label" value="{{ m.eval_dataset_label or '' }}" style="font-size: 12.5px; padding: 5px 6px;"></td>
+                                        <td>
+                                            <select name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-dataset_id">
+                                                <option value="">— None —</option>
+                                                {% for d in all_datasets %}<option value="{{ d.id }}" {{ 'selected' if m.eval_dataset_id == d.id }}>{{ d.name }}</option>{% endfor %}
+                                            </select>
+                                        </td>
+                                        <td class="center-cell"><input type="checkbox" name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-remove" class="mark-remove-checkbox" title="Delete this metric" style="min-width: unset; margin: 0;"></td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <button type="button" class="add-button add-metric-button" data-existing-output-id="{{ output.output_id }}">
+                            <span class="material-symbols-outlined">add</span> Add metric row
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div id="outputs-container"></div>
+            <button type="button" class="add-button" id="add-output-button">
+                <span class="material-symbols-outlined">add</span> Add another output
+            </button>
+        </section>
+
+        <button type="submit" class="submit-button" style="margin-bottom: 16px;">Save changes</button>
+    </form>
+
+    <section class="form-card">
+        <h2 class="form-card-title"><span class="material-symbols-outlined">folder_data</span> Files</h2>
+        {{ info_box("Weights hosted directly on this site (rather than just linked). Most models won't have any of these.") }}
+
+        {% if files %}
+            <div class="file-list">
+                {% for f in files %}
+                    <div class="file-item">
+                        <div>
+                            <span class="file-type-badge">{{ f.file_type }}</span>
+                            {% if f.file_format %}<span class="org-subtext">.{{ f.file_format }}</span>{% endif %}
+                            {% if f.size_bytes %}<span class="org-subtext">{{ '{:,}'.format(f.size_bytes) }} bytes</span>{% endif %}
+                        </div>
+                        <form method="post" action="{{ url_for('admin.delete_file', model_id=model.model_id, file_id=f.file_id) }}" onsubmit="return confirm('Delete this file?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="next" value="{{ url_for('admin.edit_model', model_id=model.model_id) }}">
+                            <button type="submit" class="remove-button"><span class="material-symbols-outlined">close</span> Delete</button>
+                        </form>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="admin-empty-note">No files uploaded for this model.</p>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('admin.upload_file', model_id=model.model_id) }}" enctype="multipart/form-data" class="upload-form expanded" style="margin-top: 12px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="next" value="{{ url_for('admin.edit_model', model_id=model.model_id) }}">
+            <input type="file" name="file" required>
+            <button type="submit" class="add-button">Upload</button>
+        </form>
+    </section>
+</div>
+
+{# ===== Templates cloned by JS for repeatable new dataset/output/metric blocks ===== #}
+<template id="metric-row-template">
+    <tr class="metric-row" style="display: table-row;">
+        <td>
+            <select name="__PREFIX__-__METRIC_INDEX__-metric_type_id">
+                <option value="">&hellip;</option>
+                {% for m in metric_types %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+            </select>
+        </td>
+        <td><input type="number" step="any" name="__PREFIX__-__METRIC_INDEX__-value"></td>
+        <td><input type="number" step="any" name="__PREFIX__-__METRIC_INDEX__-ci_low"></td>
+        <td><input type="number" step="any" name="__PREFIX__-__METRIC_INDEX__-ci_high"></td>
+        <td>
+            <select name="__PREFIX__-__METRIC_INDEX__-evaluation_kind">
+                <option value="unknown">Unknown</option>
+                <option value="internal">Internal</option>
+                <option value="external">External</option>
+            </select>
+        </td>
+        <td><input type="text" name="__PREFIX__-__METRIC_INDEX__-eval_dataset_label" placeholder="e.g. held-out test set" style="font-size: 12.5px; padding: 5px 6px;"></td>
+        <td>
+            <select name="__PREFIX__-__METRIC_INDEX__-dataset_id">
+                <option value="">— None —</option>
+                {% for d in all_datasets %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+            </select>
+        </td>
+        <td class="center-cell"><button type="button" class="remove-button remove-metric-button"><span class="material-symbols-outlined">close</span></button></td>
+    </tr>
+</template>
+
+<template id="dataset-template">
+    <div class="dataset-block" data-dataset-index="__DATASET_INDEX__">
+        <div class="dataset-block-header">
+            <h3>New dataset link __DATASET_NUMBER__</h3>
+            <button type="button" class="remove-button remove-dataset-button">
+                <span class="material-symbols-outlined">close</span> Remove
+            </button>
+        </div>
+
+        <label class="field">
+            <span class="field-label">Dataset</span>
+            <select name="dataset-__DATASET_INDEX__-dataset_id" class="dataset-select">
+                <option value="">Select a dataset&hellip;</option>
+                {% for d in all_datasets %}<option value="{{ d.id }}">{{ d.name }} ({{ d.status }})</option>{% endfor %}
+                <option value="other">Create a brand-new dataset</option>
+            </select>
+        </label>
+
+        <div class="new-dataset-fields" hidden>
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">New dataset name *</span>
+                    <input type="text" name="dataset-__DATASET_INDEX__-new_name">
+                </label>
+                <label class="field">
+                    <span class="field-label">Modality</span>
+                    <select name="dataset-__DATASET_INDEX__-new_modality_id">
+                        <option value="">Select a modality&hellip;</option>
+                        {% for m in modalities %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+                    </select>
+                </label>
+            </div>
+            <label class="field">
+                <span class="field-label">Source URL <span class="optional-tag">only if publicly available</span></span>
+                <input type="url" name="dataset-__DATASET_INDEX__-new_source_url">
+            </label>
+            <div class="field-grid">
+                <label class="field">
+                    <span class="field-label">Subject count</span>
+                    <input type="number" name="dataset-__DATASET_INDEX__-new_n_subjects">
+                </label>
+                <label class="field">
+                    <span class="field-label">Country</span>
+                    <input type="text" name="dataset-__DATASET_INDEX__-new_country">
+                </label>
+                <label class="field">
+                    <span class="field-label">Collection period</span>
+                    <input type="text" name="dataset-__DATASET_INDEX__-new_collection_period">
+                </label>
+            </div>
+            <label class="field">
+                <span class="field-label">Notes</span>
+                <textarea name="dataset-__DATASET_INDEX__-new_notes" rows="2"></textarea>
+            </label>
+        </div>
+
+        <div class="field">
+            <span class="field-label">Used for</span>
+            <div class="checkbox-grid roles-grid">
+                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="train"><span>Train</span></label>
+                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="validation"><span>Validation</span></label>
+                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="test"><span>Test</span></label>
+                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="pretrain"><span>Pretrain</span></label>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template id="output-template">
+    <div class="output-block" data-output-index="__OUTPUT_INDEX__">
+        <div class="output-block-header">
+            <h3>New output __OUTPUT_NUMBER__</h3>
+            <button type="button" class="remove-button remove-output-button">
+                <span class="material-symbols-outlined">close</span> Remove
+            </button>
+        </div>
+        <div class="field-grid" style="margin-bottom: 0;">
+            <label class="field" style="margin-bottom: 0;">
+                <span class="field-label">Task type</span>
+                <select name="newoutput-__OUTPUT_INDEX__-task_type_id">
+                    <option value="">Select a task type&hellip;</option>
+                    {% for t in task_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="field" style="margin-bottom: 0;">
+                <span class="field-label">Disease or trait</span>
+                <select name="newoutput-__OUTPUT_INDEX__-clinical_target_id">
+                    <option value="">Select a disease/trait&hellip;</option>
+                    {% for c in clinical_targets %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+                </select>
+            </label>
+        </div>
+        <label class="field">
+            <span class="field-label">Output description</span>
+            <input type="text" name="newoutput-__OUTPUT_INDEX__-description" placeholder="e.g. Predicts probability of atrial fibrillation within 1 year">
+        </label>
+        {# <div class="field-grid">
+            <label class="field">
+                <span class="field-label">Output data type</span>
+                <input type="text" name="newoutput-__OUTPUT_INDEX__-output_data_type" placeholder="e.g. scalar, mask, vector, bbox">
+            </label>
+            <label class="field">
+                <span class="field-label">Unit</span>
+                <input type="text" name="newoutput-__OUTPUT_INDEX__-unit">
+            </label>
+        </div> #}
+
+        <table class="metrics-table">
+            <thead>
+                <tr>
+                    <th style="width: 135px;">Metric</th>
+                    <th style="width: 60px;">Value</th>
+                    <th style="width: 60px;">CI low</th>
+                    <th style="width: 60px;">CI high</th>
+                    <th style="width: 90px;">Eval kind</th>
+                    <th style="min-width: 120px;">Eval label</th>
+                    <th style="min-width: 120px;">Eval dataset</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody class="metrics-tbody"></tbody>
+        </table>
+        <button type="button" class="add-button add-metric-button">
+            <span class="material-symbols-outlined">add</span> Add metric row
+        </button>
+    </div>
+</template>
+
+<script src="{{ versioned_static('js/edit_model_manager.js') }}"></script>
+{% endblock %}

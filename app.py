@@ -540,4 +540,4 @@ def verify_model(model_id):
 def handle_exception(e):
     """Return JSON instead of HTML for HTTP errors."""
     # start with the correct headers and status code from the error
-    return render_template('main/error.jinja', code=e.code, name=e.name, desc=e.description), e.code
+    return render_template('main/error.jinja', code=e.code, name=e.name, desc=e.description, title=f'Error {e.code}'), e.code
