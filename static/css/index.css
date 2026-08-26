@@ -72,7 +72,8 @@
     margin: 12px 0 6px;
 }
 .homepage-title h3 {
-    font-weight: 600;
+    font-weight: 500;
+    color: var(--dark-gray-1);
 }
 
 
@@ -91,6 +92,15 @@
     /* margin: 20px 0; */
     /* text-align: center; */
     /* color: var(--accent-color); */
+}
+.view-models-link-in-body.primary-link {
+    border: 1.5px solid transparent;
+    background-color: var(--accent-color);
+    color: white;
+    transition: background-color .05s;
+}
+.view-models-link-in-body.primary-link:hover {
+    background-color: var(--dark-accent-color);
 }
 
 

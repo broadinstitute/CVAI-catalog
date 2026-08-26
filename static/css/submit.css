@@ -422,18 +422,20 @@ input:disabled {
     width: 100%;
 
     font-family: var(--main-font-fam);
-    font-size: 15px;
-    font-weight: 650;
+    font-size: 16px;
+    font-weight: 400;
 
     background-color: var(--accent-color);
     color: white;
     border: none;
     border-radius: 6px;
-    padding: 13px;
+    padding: 10px;
 
     cursor: pointer;
     box-sizing: border-box;
     text-decoration: none;
+
+    transition: background-color .05s;
 }
 .submit-button:hover {
     background-color: var(--dark-accent-color);

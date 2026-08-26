@@ -154,6 +154,10 @@
 .download-button {
     background-color: var(--accent-color);
     color: white;
+    transition: 0.05s background-color;
+}
+.download-button:hover {
+    background-color: var(--dark-accent-color);
 }
 .download-button:disabled {
     background-color: var(--light-accent-color);

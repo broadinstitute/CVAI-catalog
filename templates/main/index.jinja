@@ -48,15 +48,15 @@
         <a class="view-models-link view-models-link-in-body primary-link" href="{{ url_for('serve_catalog') }}">
             Explore the Catalog
             <div class="view-models-arrow-container">
-                <span class="material-symbols-outlined">north_east</span>
+                <span class="material-symbols-outlined" style="color: white;">north_east</span>
             </div>
         </a>
-        <a class="view-models-link view-models-link-in-body" href="{{ url_for('submit.submit_form') }}">
+        {# <a class="view-models-link view-models-link-in-body" href="{{ url_for('submit.submit_form') }}">
             Submit a Model
             <div class="view-models-arrow-container">
                 <span class="material-symbols-outlined">upload</span>
             </div>
-        </a>
+        </a> #}
     </div>
 
     <hr>
@@ -108,11 +108,11 @@
         </div>
         <div class="homepage-matter">
             <h3>Searchable</h3>
-            <p>Filter by modality, disease, task type, architecture, framework, and availability</p>
+            <p>Search for models or filter by modality, disease, task, availability, and sample size</p>
         </div>
         <div class="homepage-matter">
-            <h3>Open Resources</h3> {# dont love this title #}
-            <p>Access code, model weights, publications, and licensing information when available</p>
+            <h3>Accessible</h3> {# dont love this title #}
+            <p>Find code, model weights, publications, and licensing information when available</p>
         </div>
     </div>
 </div>
