@@ -1,4 +1,30 @@
 (function () {
+    // Sidebar "jump to model ID" input - navigates straight to that model's
+    // edit page on Enter, without going through the dashboard.
+    const modelIdJumpInput = document.getElementById('model-id-jump-input');
+    if (modelIdJumpInput) {
+        // modelIdJumpInput.addEventListener('keydown', function (event) {
+        //     if (event.key !== 'Enter') {
+        //         return;
+        //     }
+        //     event.preventDefault();
+        //     const targetId = parseInt(modelIdJumpInput.value, 10);
+        //     if (!Number.isInteger(targetId) || targetId < 1) {
+        //         return;
+        //     }
+        //     const template = modelIdJumpInput.getAttribute('data-url-template');
+        //     window.location.href = template.replace('/0/edit', `/${targetId}/edit`);
+        // });
+        modelIdJumpInput.addEventListener('change', function (event) {
+            const targetId = parseInt(modelIdJumpInput.value, 10);
+            if (!Number.isInteger(targetId) || targetId < 1) {
+                return;
+            }
+            const template = modelIdJumpInput.getAttribute('data-url-template');
+            window.location.href = template.replace('/0/edit', `/${targetId}/edit`);
+        })
+    }
+
     // "Open in new tab" buttons next to code/model/paper URL fields - reads
     // the live input value rather than a fixed href, so it opens whatever
     // the admin has typed even before saving.

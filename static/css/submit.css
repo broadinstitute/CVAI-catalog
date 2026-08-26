@@ -179,12 +179,12 @@ hr {
     color: #333;
 }
 
-input[type="text"],
-input[type="url"],
-input[type="email"],
-input[type="number"],
-select,
-textarea {
+input[type="text"]:not(.not-default-inp),
+input[type="url"]:not(.not-default-inp),
+input[type="email"]:not(.not-default-inp),
+input[type="number"]:not(.not-default-inp),
+select:not(.not-default-inp),
+textarea:not(.not-default-inp) {
     width: 100%;
     font-family: var(--main-font-fam);
     font-size: 13.5px;

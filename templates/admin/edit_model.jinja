@@ -27,7 +27,16 @@
     
     <div class="sidebar-model-overview">
         <div class="model-overview-top">
-            <span class="id-badge">ID: <span class="model-id-overview">{{ '%04d' % model.model_id }}</span></span>
+            <span class="id-badge">ID:
+                <input
+                    type="number"
+                    class="model-id-jump-input not-default-inp"
+                    id="model-id-jump-input"
+                    value="{{ model.model_id }}"
+                    min="1"
+                    title="Jump to model by ID (press Enter)"
+                    data-url-template="{{ url_for('admin.edit_model', model_id=0) }}">
+            </span>
             <span class="status-badge status-{{ model.status }}">{{ model.status }}</span>
         </div>
         <p class="sidebar-model-name">{{ model.name }}</p>
