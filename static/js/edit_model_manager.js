@@ -1,4 +1,17 @@
 (function () {
+    // "Open in new tab" buttons next to code/model/paper URL fields - reads
+    // the live input value rather than a fixed href, so it opens whatever
+    // the admin has typed even before saving.
+    document.querySelectorAll('.open-url-button').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const input = button.previousElementSibling;
+            const url = input ? input.value.trim() : '';
+            if (url) {
+                window.open(url, '_blank', 'noopener');
+            }
+        });
+    });
+
     function fillTemplate(html, replacements) {
         let result = html;
         for (const [placeholder, value] of Object.entries(replacements)) {

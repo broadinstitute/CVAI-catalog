@@ -235,7 +235,7 @@ input[type="file"] {
 /* logout button in sidebar */
 .logout-form {
     width: 70%;
-    margin: 8px 0 0;
+    margin: 16px 0 0;
 }
 .logout-button {
     width: 100%;

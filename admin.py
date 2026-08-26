@@ -752,6 +752,13 @@ def edit_model(model_id):
 
     provenance = cur.execute('SELECT * FROM model_provenance WHERE model_id = ?', (model_id,)).fetchone()
 
+    # For the sidebar's prev/next buttons - lets an admin step through every
+    # model in id order without going back to the dashboard each time.
+    prev_row = cur.execute('SELECT MAX(model_id) AS id FROM models WHERE model_id < ?', (model_id,)).fetchone()
+    next_row = cur.execute('SELECT MIN(model_id) AS id FROM models WHERE model_id > ?', (model_id,)).fetchone()
+    prev_model_id = prev_row['id'] if prev_row else None
+    next_model_id = next_row['id'] if next_row else None
+
     taxonomy = load_edit_taxonomy(cur)
     con.close()
 
@@ -766,6 +773,8 @@ def edit_model(model_id):
         provenance=provenance,
         input_modality_ids=input_modality_ids,
         output_modality_ids=output_modality_ids,
+        prev_model_id=prev_model_id,
+        next_model_id=next_model_id,
         csrf_token=generate_csrf_token(),
         **taxonomy,
     )
