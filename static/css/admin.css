@@ -92,13 +92,13 @@
     background-color: var(--light-gray-1);
     border: 1.5px solid var(--light-gray-2);
     border-radius: 8px;
-    padding: 32px 28px;
+    padding: 22px 28px 32px;
     box-sizing: border-box;
 }
 .login-icon {
     font-size: 32px;
     color: var(--accent-color);
-    margin-bottom: 6px;
+    margin-bottom: 12px;
 }
 .login-card h2 {
     margin: 0 0 18px 0;

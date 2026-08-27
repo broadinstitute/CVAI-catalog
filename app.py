@@ -1,9 +1,10 @@
-from flask import Flask, render_template, request, abort, url_for, redirect
+from flask import Flask, render_template, request, abort, url_for, redirect, session
 from werkzeug.exceptions import HTTPException
 from botocore.client import Config
 from rapidfuzz import fuzz, utils
 from urllib.parse import urlparse
 import sqlite3
+import secrets
 import boto3
 import os
 
@@ -14,6 +15,7 @@ from db import ( # functions to acess/parse database
 )
 from submit import submit_bp # flask blueprint for model submission
 from admin import admin_bp # flask blueprint for admin login+dashboard
+from security import generate_csrf_token, validate_csrf_token
 
 base_dir = os.path.dirname(os.path.abspath(__file__))
 template_dir = os.path.join(base_dir, 'templates')
@@ -28,6 +30,66 @@ app.config['MAX_CONTENT_LENGTH'] = int(os.environ.get('MAX_UPLOAD_SIZE_BYTES', 2
 
 app.register_blueprint(submit_bp)
 app.register_blueprint(admin_bp)
+
+
+# ============================================================================
+# Site-wide feedback password gate. Separate from (and sits in front of) the
+# admin login - if FEEDBACK_PASSWORD is unset/blank, this is a complete no-op
+# and nothing is protected. When set, every page (including /admin) requires
+# this shared password first, via its own session flag.
+# ============================================================================
+
+FEEDBACK_PASSWORD = os.environ.get('FEEDBACK_PASSWORD', '').strip()
+
+# Endpoints reachable without the feedback password, even when the gate is on -
+# the login page itself (or its CSS/JS would 404-redirect-loop) and static files.
+FEEDBACK_EXEMPT_ENDPOINTS = {'feedback_login', 'static'}
+
+
+@app.before_request
+def require_feedback_password():
+    if not FEEDBACK_PASSWORD:
+        return  # feature disabled entirely - don't protect anything
+
+    if session.get('feedback_access'):
+        return  # already unlocked this session
+
+    if request.endpoint in FEEDBACK_EXEMPT_ENDPOINTS:
+        return
+
+    return redirect(url_for('feedback_login', next=request.path))
+
+
+@app.route('/feedback-login', methods=['GET', 'POST'])
+def feedback_login():
+    error = None
+
+    if request.method == 'POST':
+        if not validate_csrf_token(request.form.get('csrf_token')):
+            abort(400, description='Invalid or expired form submission. Please refresh and try again.')
+
+        password = request.form.get('password', '')
+        if FEEDBACK_PASSWORD and secrets.compare_digest(password, FEEDBACK_PASSWORD):
+            session['feedback_access'] = True
+            next_path = request.args.get('next') or url_for('serve_home')
+            return redirect(next_path)
+
+        error = 'Incorrect password.'
+
+    return render_template(
+        'main/feedback_login.jinja',
+        title='Feedback Login',
+        error=error,
+        csrf_token=generate_csrf_token(),
+    )
+
+
+@app.route('/feedback-logout')
+def feedback_logout():
+    # Not linked anywhere - dev-only convenience for clearing feedback access
+    # without clearing the whole session (e.g. while also logged into /admin).
+    session.pop('feedback_access', None)
+    return redirect(url_for('feedback_login'))
 
 
 @app.route('/')

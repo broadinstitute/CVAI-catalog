@@ -82,7 +82,7 @@
             <p class="edit-model-subtitle">{{ model.name }}{% if model.creator_org %} &CenterDot; {{ model.creator_org }}{% endif %} &CenterDot; ID {{ model.model_id }}</p>
         </div>
         {% if model.status in ('approved', 'hidden') and model.model_key %}
-            <a class="add-button" href="{{ url_for('serve_model_page', model_key=model.model_key) }}" target="_blank" rel="noopener noreferrer" style="text-decoration: none !important; width: 140px !important; padding: 12px 16px; gap: 12px;">
+            <a class="add-button" href="{{ url_for('serve_model_page', model_key=model.model_key) }}" target="_blank" rel="noopener noreferrer" style="text-decoration: none !important; min-width: 140px !important; padding: 12px 16px; gap: 12px;">
                 <span class="material-symbols-outlined">open_in_new</span> View public page
             </a>
         {% endif %}
