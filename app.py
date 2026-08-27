@@ -3,8 +3,8 @@ from werkzeug.exceptions import HTTPException
 from botocore.client import Config
 from rapidfuzz import fuzz, utils
 from urllib.parse import urlparse
+from werkzeug.security import check_password_hash
 import sqlite3
-import secrets
 import boto3
 import os
 
@@ -34,12 +34,12 @@ app.register_blueprint(admin_bp)
 
 # ============================================================================
 # Site-wide feedback password gate. Separate from (and sits in front of) the
-# admin login - if FEEDBACK_PASSWORD is unset/blank, this is a complete no-op
-# and nothing is protected. When set, every page (including /admin) requires
-# this shared password first, via its own session flag.
+# admin login - if FEEDBACK_PASSWORD_HASH is unset/blank, this is a complete
+# no-op and nothing is protected. When set, every page (including /admin)
+# requires this shared password first, via its own session flag.
 # ============================================================================
 
-FEEDBACK_PASSWORD = os.environ.get('FEEDBACK_PASSWORD', '').strip()
+FEEDBACK_PASSWORD_HASH = os.environ.get('FEEDBACK_PASSWORD_HASH', '').strip()
 
 # Endpoints reachable without the feedback password, even when the gate is on -
 # the login page itself (or its CSS/JS would 404-redirect-loop) and static files.
@@ -48,7 +48,7 @@ FEEDBACK_EXEMPT_ENDPOINTS = {'feedback_login', 'static'}
 
 @app.before_request
 def require_feedback_password():
-    if not FEEDBACK_PASSWORD:
+    if not FEEDBACK_PASSWORD_HASH:
         return  # feature disabled entirely - don't protect anything
 
     if session.get('feedback_access'):
@@ -69,7 +69,7 @@ def feedback_login():
             abort(400, description='Invalid or expired form submission. Please refresh and try again.')
 
         password = request.form.get('password', '')
-        if FEEDBACK_PASSWORD and secrets.compare_digest(password, FEEDBACK_PASSWORD):
+        if FEEDBACK_PASSWORD_HASH and check_password_hash(FEEDBACK_PASSWORD_HASH, password):
             session['feedback_access'] = True
             next_path = request.args.get('next') or url_for('serve_home')
             return redirect(next_path)
