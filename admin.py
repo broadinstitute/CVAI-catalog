@@ -1,5 +1,6 @@
 import os
 import re
+import json
 import pathlib
 import hashlib
 from functools import wraps
@@ -14,6 +15,7 @@ from db import get_connection, get_model_detail, KEY_ID, APP_KEY, BUCKET_NAME, B
 from storage import determine_file_info, build_storage_path
 from security import generate_csrf_token, validate_csrf_token
 from submit import to_int_or_none, to_float_or_none
+from bulk_import import run_bulk_import
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -114,6 +116,58 @@ def dashboard():
         all_models=all_models,
         csrf_token=generate_csrf_token(),
     )
+
+
+@admin_bp.route('/bulk-import', methods=['POST'])
+@login_required
+def bulk_import():
+    check_csrf()
+
+    file = request.files.get('file')
+    if not file or not file.filename:
+        flash('No file selected.')
+        return redirect(url_for('admin.dashboard'))
+
+    try:
+        data = json.loads(file.read())
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        flash(f'Invalid JSON file: {e}')
+        return redirect(url_for('admin.dashboard'))
+
+    con = get_connection()
+    cur = con.cursor()
+
+    try:
+        result = run_bulk_import(cur, data)
+    except Exception:
+        current_app.logger.exception('Bulk import crashed')
+        con.rollback()
+        con.close()
+        flash('Bulk import failed unexpectedly - no changes were made.')
+        return redirect(url_for('admin.dashboard'))
+
+    if result['errors']:
+        con.rollback()
+        con.close()
+        flash(f'Bulk import aborted - {len(result["errors"])} error(s) found, no changes were made.')
+        for err in result['errors'][:25]:
+            flash(f'  • {err}')
+        if len(result['errors']) > 25:
+            flash(f'  • ...and {len(result["errors"]) - 25} more.')
+        return redirect(url_for('admin.dashboard'))
+
+    con.commit()
+    con.close()
+
+    flash(f'Bulk import succeeded: added {len(result["created"])} model(s).')
+    for name, model_key, model_id in result['created']:
+        flash(f'  • {name} (model_id {model_id}, key "{model_key}")')
+    if result['skipped']:
+        flash(f'Skipped {len(result["skipped"])} likely duplicate(s) (use "on_duplicate": "allow" to force):')
+        for s in result['skipped']:
+            flash(f'  • {s}')
+
+    return redirect(url_for('admin.dashboard'))
 
 
 @admin_bp.route('/models/<int:model_id>/approve', methods=['POST'])

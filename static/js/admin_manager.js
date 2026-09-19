@@ -1,4 +1,13 @@
 (function () {
+    document.querySelectorAll('.section-toggle-button').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const section = button.closest('.admin-section');
+            const collapsed = section.classList.toggle('collapsed');
+            button.querySelector('.material-symbols-outlined').textContent = collapsed ? 'expand_more' : 'expand_less';
+            button.querySelector('.section-toggle-label').textContent = collapsed ? 'Show' : 'Hide';
+        });
+    });
+
     document.querySelectorAll('.toggle-details-button').forEach(function (button) {
         button.addEventListener('click', function () {
             button.closest('.pending-card').classList.toggle('expanded');

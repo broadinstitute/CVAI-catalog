@@ -42,8 +42,16 @@
         {% endif %}
     {% endwith %}
 
+    
+
     <section class="admin-section">
-        <h2 class="admin-section-title"><span class="material-symbols-outlined">description</span> Pending submissions ({{ pending|length }})</h2>
+        <h2 class="admin-section-title">
+            <span class="material-symbols-outlined">description</span> Pending submissions ({{ pending|length }})
+            <button type="button" class="section-toggle-button">
+                <span class="material-symbols-outlined">expand_less</span>
+                <span class="section-toggle-label">Hide</span>
+            </button>
+        </h2>
 
         {% if not pending %}
             <p class="admin-empty-note">No submissions waiting for review.</p>
@@ -163,7 +171,13 @@
     </section>
 
     <section class="admin-section">
-        <h2 class="admin-section-title"><span class="material-symbols-outlined">folder_data</span> All models ({{ all_models|length }})</h2>
+        <h2 class="admin-section-title">
+            <span class="material-symbols-outlined">folder_data</span> All models ({{ all_models|length }})
+            <button type="button" class="section-toggle-button">
+                <span class="material-symbols-outlined">expand_less</span>
+                <span class="section-toggle-label">Hide</span>
+            </button>
+        </h2>
         <table class="all-models-table">
             <thead>
                 <tr><th>Model</th>{#<th class="center-cell">License</th>#}<th class="center-cell">Status</th><th class="center-cell">Links</th><th class="center-cell">Actions</th></tr>
@@ -228,6 +242,23 @@
             </tbody>
         </table>
     </section>
+
+    <section class="admin-section">
+        <h2 class="admin-section-title"><span class="material-symbols-outlined">upload</span> Bulk import models (JSON)</h2>
+        <p class="admin-empty-note">
+            Upload a JSON file to add one or more new models at once (like from a scraping run).
+            <a href="{{ url_for('static', filename='bulk_import_format.md') }}" download style="color: var(--accent-color)">Download</a> format markdown file (upload to any scraping agent).
+        </p>
+        <form method="post" action="{{ url_for('admin.bulk_import') }}" enctype="multipart/form-data" class="upload-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="file" name="file" accept="application/json,.json" required>
+            <button type="submit" class="add-button">
+                <span class="material-symbols-outlined">upload</span> Import
+            </button>
+        </form>
+    </section>
+
+    
 </div>
 <script src="{{ url_for('static', filename='js/admin_manager.js') }}"></script>
 {% endblock %}
