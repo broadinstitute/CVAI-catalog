@@ -11,7 +11,8 @@ import os
 from db import ( # functions to acess/parse database
     DATABASE_PATH, KEY_ID, APP_KEY, BUCKET_NAME, BUCKET_ENDPOINT_URL,
     FILTER_DIMENSIONS, SLIDER_DIMENSIONS, DIRECT_COLUMNS, JUNCTION_TABLES,
-    get_model_tags, get_model_paper_years, get_model_detail, get_subject_sum
+    get_model_tags, get_model_paper_years, get_model_detail, get_subject_sum,
+    get_db_version
 )
 from submit import submit_bp # flask blueprint for model submission
 from admin import admin_bp # flask blueprint for admin login+dashboard
@@ -442,20 +443,21 @@ def serve_catalog():
 
     return render_template(
         'main/catalog.jinja',
-        title='Catalog', 
-        main_filters=filters, 
-        num_filters=num_filters, 
+        title='Catalog',
+        main_filters=filters,
+        num_filters=num_filters,
 
-        search_term=search_term, 
-        availability=availability, 
+        search_term=search_term,
+        availability=availability,
 
-        sliders=sliders, 
+        sliders=sliders,
         slider_vals=slider_vals,
 
         models=models,
-        model_tags=model_tags, 
-        model_paper_years=model_paper_years, 
-        model_subject_sums=model_subject_sums
+        model_tags=model_tags,
+        model_paper_years=model_paper_years,
+        model_subject_sums=model_subject_sums,
+        db_version=get_db_version(con)
     )
 
 

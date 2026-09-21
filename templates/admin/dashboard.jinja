@@ -11,7 +11,8 @@
         </div>
         Return to Catalog
     </a>
-    
+
+
     <form method="post" action="{{ url_for('admin.logout') }}" class="logout-form" style="display: flex; justify-content: center;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         {# <button type="submit" class="logout-button">
@@ -24,6 +25,15 @@
             Log Out
         </button>
     </form>
+
+
+    <a class="back-to-catalog-link" href="{{ url_for('admin.download_database') }}" style="margin-top: 32px;">
+        <div class="back-to-catalog-arrow-container">
+            <span class="material-symbols-outlined">database</span>
+        </div>
+        Download DB
+    </a>
+
 {% endblock %}
 
 {% macro status_badge(status) %}

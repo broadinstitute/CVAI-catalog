@@ -8,6 +8,10 @@ import os
 
 DATABASE_PATH = os.environ.get('DATABASE_PATH', os.path.join('databases', 'cardio_catalog.db'))
 
+# MAJOR is a deliberate, manual decision (a real re-launch of the catalog), so
+# it lives outside the database entirely - bump it by changing this env var.
+DB_VERSION_MAJOR = os.environ.get('DB_VERSION_MAJOR', '1')
+
 FLASK_ENV = os.environ.get('FLASK_ENV', 'production')
 
 if FLASK_ENV == 'development':  # using backblaze b2 buckets in development
@@ -26,6 +30,34 @@ def get_connection():
     con = sqlite3.connect(DATABASE_PATH)
     con.row_factory = sqlite3.Row
     return con
+
+
+def get_db_version(con):
+    """MAJOR.MINOR.PATCH version of the catalog database.
+
+    MAJOR comes from the DB_VERSION_MAJOR env var (a manual, deliberate bump).
+    MINOR/PATCH are maintained by SQL triggers (see scripts/add_db_versioning.py):
+    MINOR counts fully-approved models, PATCH counts other changes since the
+    last model was added. Returns None if the versioning migration hasn't
+    been run against this database yet.
+    """
+    cur = con.cursor()
+    try:
+        cur.execute("SELECT key, value FROM db_meta WHERE key IN ('version_minor', 'version_patch', 'last_updated')")
+    except sqlite3.OperationalError:
+        return None
+
+    meta = {row[0]: row[1] for row in cur.fetchall()}
+    if 'version_minor' not in meta or 'version_patch' not in meta:
+        return None
+
+    return {
+        'major': DB_VERSION_MAJOR,
+        'minor': meta['version_minor'],
+        'patch': meta['version_patch'],
+        'updated_at': meta.get('last_updated'),
+        'string': f"{DB_VERSION_MAJOR}.{meta['version_minor']}.{meta['version_patch']}",
+    }
 
 
 

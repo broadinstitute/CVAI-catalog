@@ -3,15 +3,16 @@ import re
 import json
 import pathlib
 import hashlib
+from datetime import datetime
 from functools import wraps
 from urllib.parse import urlparse
 
 import boto3
 from botocore.client import Config
-from flask import Blueprint, render_template, request, redirect, url_for, abort, session, flash, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, abort, session, flash, current_app, send_file
 from werkzeug.security import check_password_hash
 
-from db import get_connection, get_model_detail, KEY_ID, APP_KEY, BUCKET_NAME, BUCKET_ENDPOINT_URL
+from db import get_connection, get_model_detail, DATABASE_PATH, KEY_ID, APP_KEY, BUCKET_NAME, BUCKET_ENDPOINT_URL
 from storage import determine_file_info, build_storage_path
 from security import generate_csrf_token, validate_csrf_token
 from submit import to_int_or_none, to_float_or_none
@@ -115,6 +116,21 @@ def dashboard():
         pending=pending,
         all_models=all_models,
         csrf_token=generate_csrf_token(),
+    )
+
+
+@admin_bp.route('/download-database', methods=['GET'])
+@login_required
+def download_database():
+    if not os.path.exists(DATABASE_PATH):
+        abort(404, description='Database file not found on this server.')
+
+    timestamp = datetime.now().strftime('%Y%m%d-%H%M%S')
+    return send_file(
+        DATABASE_PATH,
+        as_attachment=True,
+        download_name=f'cardio_catalog-{timestamp}.db',
+        mimetype='application/x-sqlite3',
     )
 
 

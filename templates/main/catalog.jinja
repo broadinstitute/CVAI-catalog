@@ -89,6 +89,15 @@
                         <span class="material-symbols-outlined reset-filter-button">refresh</span>
                     </a>
 
+                    {# {% if slider[0] == 'subjects' %}
+                        <div class="help-hover-container">
+                            <span class="material-symbols-outlined submit-links-help">help</span>
+                            <div class="model-tag-hover-indicator"><p>
+                                Filters for number of subjects. Note that not all models / datasets include subject count, so changing this from default will filter out those models.
+                            </p></div>
+                        </div> 
+                    {% endif %} #}
+
                 </div>
                 {# {{ loop.index0 }}
                 {{ slider }} #}
@@ -205,6 +214,10 @@
             <h3>No models found</h3>
             <p>Try removing some filters or search terms. The searchbar might not be perfect, so try reading the descriptions of models.</p>
         </div>
+    {% endif %}
+    {% if db_version %}
+        <div style="flex: 1"></div>
+        <p class="catalog-db-version">Database version {{ db_version.string }}</p>
     {% endif %}
     <script src="{{ url_for('static', filename='js/catalog_filter_manager.js') }}"></script>
     <script src="{{ url_for('static', filename='js/catalog_card_link_manager.js') }}"></script>

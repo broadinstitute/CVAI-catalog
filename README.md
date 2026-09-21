@@ -3,6 +3,7 @@
 Mode & Paths
 - FLASK_ENV=development or production
 - DATABASE_PATH=databases/cardio_catalog.db
+- DB_VERSION_MAJOR=1 (major version shown in the catalog footer; bump manually on a real re-launch, see scripts/add_db_versioning.py)
 
 Bucket Info (this is for the development bucket)
 - B2_ENDPOINT_URL=https://s3.us-east-005.backblazeb2.com
