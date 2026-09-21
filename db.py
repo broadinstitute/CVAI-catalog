@@ -75,7 +75,7 @@ FILTER_DIMENSIONS = [  # (group table, display name, color, group ref id, narrow
 ]
 
 SLIDER_DIMENSIONS = [  # (name, display name, min val, max val)
-    ('subjects', 'Subjects', 0, 500000),
+    ('subjects', 'Subjects', 0, 5000000),
 ]
 
 # Columns that exist directly on the 'models' table
