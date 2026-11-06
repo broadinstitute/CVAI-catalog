@@ -1,4 +1,5 @@
 {% extends "layout.jinja" %}
+{% from "partials/dataset_roles.jinja" import dataset_role_rows %}
 
 {% block extrahead %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/submit.css') }}">
@@ -188,6 +189,7 @@
         <section class="form-card">
             <h2 class="form-card-title"><span class="material-symbols-outlined">database</span> Training &amp; evaluation data</h2>
             <p class="form-card-subtitle">Select the dataset(s) used to train or evaluate this model, and what each was used for. Choose "Other" if a dataset isn't listed, it'll be flagged for the catalog team to review.</p>
+            <p class="form-card-subtitle">For each use, give the number of subjects actually used (if it was only part of the dataset). For test data, say how it relates to the development data: <b>internal</b> (held-out patients from the same source), <b>temporal</b> (same source, collected later), or <b>external</b> (a different site or population).</p>
             <div id="datasets-container"></div>
             <button type="button" class="add-button" id="add-dataset-button">
                 <span class="material-symbols-outlined">add</span> Add another dataset
@@ -297,7 +299,7 @@
                 <input type="url" name="dataset-__DATASET_INDEX__-new_source_url">
             </label>
             <label class="field">
-                <span class="field-label">Subject count *</span>
+                <span class="field-label">Total subjects in dataset *</span>
                 <input type="number" name="dataset-__DATASET_INDEX__-new_n_subjects">
             </label>
             <label class="field">
@@ -311,13 +313,8 @@
         </div>
 
         <div class="field">
-            <span class="field-label">Used for</span>
-            <div class="checkbox-grid roles-grid">
-                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="train"><span>Train</span></label>
-                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="validation"><span>Validation</span></label>
-                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="test"><span>Test</span></label>
-                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="pretrain"><span>Pretrain</span></label>
-            </div>
+            <span class="field-label">Used for *</span>
+            {{ dataset_role_rows('dataset-__DATASET_INDEX__-') }}
         </div>
     </div>
 </template>

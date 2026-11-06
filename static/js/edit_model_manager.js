@@ -59,6 +59,67 @@
     }
     document.querySelectorAll('.mark-remove-checkbox').forEach(wireRemoveCheckbox);
 
+    // ===== Metric "eval dataset" dropdowns only list datasets linked to this model =====
+    // Rebuilt from the live dataset blocks, so linking/unlinking/renaming a
+    // dataset (or ticking/unticking all its roles) updates every dropdown
+    // without a save. Brand-new "create" datasets have no id yet, so they only
+    // show up after saving.
+    function getLinkedDatasets() {
+        const linked = new Map();  // id -> name, in page order
+
+        document.querySelectorAll('.existing-dataset-block[data-linked-dataset]').forEach(function (block) {
+            const id = block.getAttribute('data-linked-dataset');
+            const removed = block.querySelector(`input[name="linked-${id}-remove"]`).checked;
+            const hasRole = block.querySelector('.role-toggle:checked') !== null;
+            if (removed || !hasRole) {
+                return;
+            }
+            const nameInput = block.querySelector(`input[name="linked-${id}-name"]`);
+            linked.set(id, (nameInput && nameInput.value.trim()) || `Dataset #${id}`);
+        });
+
+        document.querySelectorAll('#datasets-container .dataset-block').forEach(function (block) {
+            const select = block.querySelector('.dataset-select');
+            const hasRole = block.querySelector('.role-toggle:checked') !== null;
+            if (!/^\d+$/.test(select.value) || !hasRole || linked.has(select.value)) {
+                return;
+            }
+            const label = select.options[select.selectedIndex].text;
+            linked.set(select.value, label.replace(/\s\((approved|pending|rejected|hidden)\)$/, ''));
+        });
+
+        return linked;
+    }
+
+    function refreshEvalDatasetOptions() {
+        const linked = getLinkedDatasets();
+
+        document.querySelectorAll('.eval-dataset-select').forEach(function (select) {
+            const current = select.value;
+            const currentText = select.selectedIndex >= 0 ? select.options[select.selectedIndex].text : '';
+
+            select.innerHTML = '';
+            select.add(new Option('— None —', ''));
+            linked.forEach(function (name, id) {
+                select.add(new Option(name, id));
+            });
+            // Keep an already-chosen dataset that's no longer linked, rather
+            // than silently clearing the metric's dataset on save.
+            if (current && !linked.has(current)) {
+                select.add(new Option(currentText.replace(/ \(not linked\)$/, '') + ' (not linked)', current));
+            }
+            select.value = current;
+        });
+    }
+
+    const datasetSection = document.getElementById('datasets-container').closest('.form-card');
+    datasetSection.addEventListener('change', refreshEvalDatasetOptions);
+    datasetSection.addEventListener('input', function (event) {
+        if (/^linked-\d+-name$/.test(event.target.name)) {
+            refreshEvalDatasetOptions();
+        }
+    });
+
     const metricRowTemplate = document.getElementById('metric-row-template');
 
     function addMetricRow(tbody, prefix, index) {
@@ -71,6 +132,7 @@
         wrapper.innerHTML = html;
         const row = wrapper.firstElementChild;
         tbody.appendChild(row);
+        refreshEvalDatasetOptions();  // template options are from page load; links may have changed since
 
         row.querySelector('.remove-metric-button').addEventListener('click', function () {
             row.remove();
@@ -112,6 +174,7 @@
         block.querySelector('.remove-dataset-button').addEventListener('click', function () {
             block.remove();
             renumberNewDatasets();
+            refreshEvalDatasetOptions();
         });
 
         const select = block.querySelector('.dataset-select');

@@ -110,6 +110,27 @@
     addDatasetButton.addEventListener('click', addDatasetBlock);
     addDatasetBlock(); // start with one dataset block
 
+    // A picked dataset needs at least one "Used for" role, otherwise the
+    // server has nothing to link it as and drops it.
+    document.getElementById('submit-form').addEventListener('submit', function (event) {
+        for (const block of datasetsContainer.children) {
+            const firstToggle = block.querySelector('.role-toggle');
+            const hasDataset = block.querySelector('.dataset-select').value !== '';
+            const hasRole = block.querySelector('.role-toggle:checked') !== null;
+
+            firstToggle.setCustomValidity(hasDataset && !hasRole ? 'Select what this dataset was used for.' : '');
+            if (!firstToggle.reportValidity()) {
+                event.preventDefault();
+                return;
+            }
+        }
+    });
+    datasetsContainer.addEventListener('change', function (event) {
+        if (event.target.classList.contains('role-toggle')) {
+            event.target.closest('.role-rows').querySelector('.role-toggle').setCustomValidity('');
+        }
+    });
+
     // "Model files are at the same URL as the code" checkbox behavior
     const sameSourceCheckbox = document.getElementById('same_source');
     const codeUrlInput = document.getElementById('code_url');

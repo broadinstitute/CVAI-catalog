@@ -1,0 +1,49 @@
+{# Per-role inputs for one model<->dataset link block, shared by the public
+   submission form and the admin edit page. Each ticked role becomes one
+   model_datasets row; subject counts / test setting live on that row, not on
+   the dataset. Field names are parsed by submit.parse_role_links.
+
+   prefix      field-name prefix, e.g. 'dataset-3-' or 'linked-17-'
+   links       role -> {n_subjects_used, eval_setting, notes} (get_model_detail's ds.links)
+   show_notes  admin-only per-link notes input #}
+{% macro dataset_role_rows(prefix, links={}, show_notes=False) %}
+    <div class="role-rows">
+        {% for role, label in [('pretrain', 'Pretraining'), ('train', 'Training / fine-tuning'), ('test', 'Testing')] %}
+            {% set link = links.get(role) %}
+            <div class="role-row">
+                <label class="checkbox-row role-toggle-label">
+                    <input type="checkbox" class="role-toggle" name="{{ prefix }}roles" value="{{ role }}" {{ 'checked' if link }}>
+                    <span>{{ label }}</span>
+                </label>
+                <div class="role-details">
+                    <label class="field role-field">
+                        <span class="field-label">Subjects used <span class="optional-tag">optional</span></span>
+                        <input type="number" min="1" name="{{ prefix }}{{ role }}_n_subjects_used" value="{{ link.n_subjects_used if link and link.n_subjects_used else '' }}" placeholder="e.g. 12000">
+                    </label>
+                    {% if role == 'test' %}
+                        <label class="field role-field">
+                            <span class="field-label">Test setting</span>
+                            <select name="{{ prefix }}test_eval_setting">
+                                <option value="">Not specified</option>
+                                {% for value, option_label in [
+                                    ('internal', 'Internal (held-out split of the development data)'),
+                                    ('temporal', 'Temporal (same source, later time period)'),
+                                    ('external', 'External (different site / population)'),
+                                    ('unknown', 'Unclear'),
+                                ] %}
+                                    <option value="{{ value }}" {{ 'selected' if link and link.eval_setting == value }}>{{ option_label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    {% endif %}
+                    {% if show_notes %}
+                        <label class="field role-field role-notes-field">
+                            <span class="field-label">Link notes</span>
+                            <input type="text" name="{{ prefix }}{{ role }}_notes" value="{{ (link.notes or '') if link else '' }}">
+                        </label>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endmacro %}

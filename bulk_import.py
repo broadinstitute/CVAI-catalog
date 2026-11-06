@@ -10,9 +10,11 @@ be created for real during validation (to hand back a usable id), but since
 the whole call happens inside one DB transaction, the caller rolling back on
 any error undoes those too. Nothing is committed here - the caller decides.
 """
-from submit import to_int_or_none, to_float_or_none, generate_model_key
+from submit import (
+    to_int_or_none, to_float_or_none, generate_model_key, insert_dataset_links,
+    DATASET_ROLE_VALUES, EVAL_SETTING_VALUES,
+)
 
-DATASET_ROLE_VALUES = {'train', 'validation', 'test', 'pretrain'}
 MODEL_STATUS_VALUES = {'pending', 'approved', 'rejected', 'hidden'}
 DATASET_STATUS_VALUES = {'pending', 'approved', 'rejected', 'hidden'}
 OUTPUT_DATA_TYPES = {'probability', 'label', 'scalar', 'mask', 'vector', 'bbox', 'text'}
@@ -149,19 +151,48 @@ def resolve_ref(cur, kind, value, errors, ctx):
     return None
 
 
-def _validate_roles(raw_roles, errors, ctx):
-    if raw_roles is None:
+def _validate_role_links(raw_roles, errors, ctx):
+    """'roles' entries are either a bare role string or an object carrying the
+    link-level fields: {"role", "n_subjects_used", "eval_setting", "notes"}.
+    Returns link dicts in the shape submit.insert_dataset_links expects."""
+    if not isinstance(raw_roles, list) or not raw_roles:
+        errors.append(f'{ctx}: "roles" must be a non-empty list')
         return []
-    if not isinstance(raw_roles, list):
-        errors.append(f'{ctx}: "roles" must be a list')
-        return []
-    roles = []
+    links = []
     for r in raw_roles:
-        if r not in DATASET_ROLE_VALUES:
-            errors.append(f'{ctx}: unknown dataset role "{r}" (expected one of {sorted(DATASET_ROLE_VALUES)})')
-        else:
-            roles.append(r)
-    return roles
+        item = {'role': r} if isinstance(r, str) else r
+        if not isinstance(item, dict):
+            errors.append(f'{ctx}: each role must be a string or an object')
+            continue
+
+        role = item.get('role')
+        if role not in DATASET_ROLE_VALUES:
+            errors.append(f'{ctx}: unknown dataset role "{role}" (expected one of {sorted(DATASET_ROLE_VALUES)})')
+            continue
+        if any(link['role'] == role for link in links):
+            errors.append(f'{ctx}: role "{role}" listed twice')
+            continue
+
+        eval_setting = item.get('eval_setting')
+        if eval_setting is not None and role != 'test':
+            errors.append(f'{ctx}: "eval_setting" only applies to the "test" role')
+            eval_setting = None
+        elif eval_setting is not None and eval_setting not in EVAL_SETTING_VALUES:
+            errors.append(f'{ctx}: invalid eval_setting "{eval_setting}" (expected one of {sorted(EVAL_SETTING_VALUES)})')
+            eval_setting = None
+
+        n_used = item.get('n_subjects_used')
+        if n_used is not None and (to_int_or_none(n_used) is None or to_int_or_none(n_used) <= 0):
+            errors.append(f'{ctx}: "n_subjects_used" must be a positive integer')
+            n_used = None
+
+        links.append({
+            'role': role,
+            'eval_setting': eval_setting,
+            'n_subjects_used': to_int_or_none(n_used),
+            'notes': item.get('notes') or None,
+        })
+    return links
 
 
 def _build_dataset_plan(cur, item, index, errors, ctx):
@@ -170,7 +201,7 @@ def _build_dataset_plan(cur, item, index, errors, ctx):
         errors.append(f'{ctx}: must be an object')
         return None
 
-    roles = _validate_roles(item.get('roles'), errors, ctx)
+    links = _validate_role_links(item.get('roles'), errors, ctx)
 
     raw_dataset_id = item.get('dataset_id')
     if raw_dataset_id is not None:
@@ -180,7 +211,7 @@ def _build_dataset_plan(cur, item, index, errors, ctx):
         ).fetchone() is None:
             errors.append(f'{ctx}: unknown dataset_id {raw_dataset_id!r}')
             return None
-        return {'is_new': False, 'dataset_id': dataset_id, 'roles': roles}
+        return {'is_new': False, 'dataset_id': dataset_id, 'links': links}
 
     name = (item.get('name') or '').strip()
     if not name:
@@ -189,7 +220,7 @@ def _build_dataset_plan(cur, item, index, errors, ctx):
 
     existing = cur.execute('SELECT dataset_id FROM datasets WHERE lower(name) = lower(?)', (name,)).fetchone()
     if existing is not None:
-        return {'is_new': False, 'dataset_id': existing['dataset_id'], 'roles': roles}
+        return {'is_new': False, 'dataset_id': existing['dataset_id'], 'links': links}
 
     modality_id = resolve_ref(cur, 'modality', item.get('modality'), errors, ctx) if item.get('modality') is not None else None
 
@@ -214,7 +245,7 @@ def _build_dataset_plan(cur, item, index, errors, ctx):
         'demographics_completeness': completeness,
         'notes': item.get('notes') or None,
         'status': status,
-        'roles': roles,
+        'links': links,
     }
 
 
@@ -487,8 +518,7 @@ def insert_model(cur, plan):
             dataset_id = ds['dataset_id']
 
         dataset_ids_in_order.append(dataset_id)
-        for role in (ds['roles'] or [None]):
-            cur.execute('INSERT INTO model_datasets (model_id, dataset_id, role) VALUES (?, ?, ?)', (model_id, dataset_id, role))
+        insert_dataset_links(cur, model_id, dataset_id, ds['links'])
 
     if plan['paper']:
         p = plan['paper']

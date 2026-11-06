@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     console.log(document.getElementById('reset-button-modality'))
 
-    radios = document.getElementsByClassName('availability-radio')
+    radios = document.getElementsByClassName('primary-filter-radio')
 
     for (i = 0; i < radios.length; i++) {
         radios[i].addEventListener('change', (e) => {

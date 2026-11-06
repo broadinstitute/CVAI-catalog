@@ -11,8 +11,8 @@ import os
 from db import ( # functions to acess/parse database
     DATABASE_PATH, KEY_ID, APP_KEY, BUCKET_NAME, BUCKET_ENDPOINT_URL,
     FILTER_DIMENSIONS, SLIDER_DIMENSIONS, DIRECT_COLUMNS, JUNCTION_TABLES,
-    get_model_tags, get_model_paper_years, get_model_detail, get_subject_sum,
-    get_db_version
+    get_model_tags, get_model_paper_years, get_model_detail, get_model_subject_sums,
+    get_db_version, get_model_eval_levels
 )
 from submit import submit_bp # flask blueprint for model submission
 from admin import admin_bp # flask blueprint for admin login+dashboard
@@ -319,6 +319,15 @@ def serve_catalog():
             availability = 0
     except KeyError:
         availability = 0
+    
+    try:
+        validation = request.args['validation']
+        if validation in ['0', '2']:
+            validation = int(validation)
+        else:
+            validation = 0
+    except KeyError:
+        validation = 0
 
     
 
@@ -344,6 +353,10 @@ def serve_catalog():
 
     model_subject_sums = {} # dict mapping a model id to its subject sum
 
+    model_ids = [model['model_id'] for model in models]
+    model_eval_levels = get_model_eval_levels(con, model_ids) if validation == 2 else {}
+    subject_sums = get_model_subject_sums(con, model_ids) # link-level counts, not dataset totals
+
     for model in models:
         if availability == 1 and not model['code_url']:
             print('skipped', model['name'])
@@ -351,8 +364,11 @@ def serve_catalog():
         elif availability == 2 and not model['model_url']:
             print('skipped', model['name'])
             continue
+        
+        if validation == 2 and model_eval_levels[model['model_id']] != 'external':
+            continue
 
-        subject_sum = get_subject_sum(con, model_id=model['model_id'])
+        subject_sum = subject_sums[model['model_id']]
         if subject_sum < slider_vals[0]['min'] or subject_sum > slider_vals[0]['max']: # slider_vals[0] is the subjects slider, as it is first in the SLIDER_DIMENSIONS list
             print('skipped from slider vals:', subject_sum)
             continue
@@ -449,6 +465,7 @@ def serve_catalog():
 
         search_term=search_term,
         availability=availability,
+        validation=validation,
 
         sliders=sliders,
         slider_vals=slider_vals,
@@ -478,6 +495,9 @@ def serve_model_page(model_key):
     tags = get_model_tags(con, cur, [model_id]).get(model_id, [])
     for tag in tags:
         tag['url'] = url_for('serve_catalog', **{tag['group_table']: tag['group_id']})
+    # print(detail['data_groups'])
+
+    # print(detail['data_groups'][0]['datasets'])
 
     return render_template(
         'main/model.jinja',
@@ -485,9 +505,13 @@ def serve_model_page(model_key):
         model=detail['model'],
         tags=tags,
         paper=detail['paper'],
-        datasets=detail['datasets'],
+        # datasets=detail['datasets'],
+        data_groups=detail['data_groups'],
+        performance=detail['performance'],
         outputs=detail['outputs'],
         files=detail['files'],
+
+        input_modalities=detail['input_modalities']
     )
 
 @app.route('/catalog/<model_key>/download', methods=['GET'])

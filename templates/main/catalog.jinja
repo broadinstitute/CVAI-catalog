@@ -18,29 +18,48 @@
                 </button>
             </div>
             <h4>Model Availability</h4>
-            <div class="availability-select-container">
-                <div class="availability-select">
-                    <input {{ 'checked' if availability == 0 else '' }} class="availability-radio" type="radio" name="availability" value="0" id="availability-all" style="display: none;">
-                    <label for="availability-all" class="availability-label">
+            <div class="primary-filter-select-container">
+                <div class="primary-filter-select">
+                    <input {{ 'checked' if availability == 0 else '' }} class="primary-filter-radio" type="radio" name="availability" value="0" id="availability-all" style="display: none;">
+                    <label for="availability-all" class="primary-filter-label">
                         <span class="material-symbols-outlined" style="font-size: 20px;">file_copy</span>
-                        All Models
+                        Any Availability
                     </label>
 
                     {# comment this below input out to hide the "code public" option in the availability filter  #}
 
-                    <input {{ 'checked' if availability == 1 else '' }} class="availability-radio" type="radio" name="availability" value="1" id="availability-codeopen" style="display: none;">
-                    <label for="availability-codeopen" class="availability-label">
+                    <input {{ 'checked' if availability == 1 else '' }} class="primary-filter-radio" type="radio" name="availability" value="1" id="availability-codeopen" style="display: none;">
+                    <label for="availability-codeopen" class="primary-filter-label">
                         <span class="material-symbols-outlined">code</span>
                         Code Public
                     </label>
 
-                    <input {{ 'checked' if availability == 2 else '' }} class="availability-radio" type="radio" name="availability" value="2" id="availability-opensource" style="display: none;">
-                    <label for="availability-opensource" class="availability-label">
+                    <input {{ 'checked' if availability == 2 else '' }} class="primary-filter-radio" type="radio" name="availability" value="2" id="availability-opensource" style="display: none;">
+                    <label for="availability-opensource" class="primary-filter-label">
                         <span class="material-symbols-outlined" style="transform: rotate(0deg);">graph_1</span>
                         Weights Public
                     </label>
                 </div>
             </div>
+
+            <h4>Model Validation</h4>
+            <div class="primary-filter-select-container">
+                <div class="primary-filter-select">
+                    <input {{ 'checked' if validation == 0 else '' }} class="primary-filter-radio" type="radio" name="validation" value="0" id="validation-all" style="display: none;">
+                    <label for="validation-all" class="primary-filter-label">
+                        <span class="material-symbols-outlined" style="font-size: 20px;">file_copy</span>
+                        Any Validation Status
+                    </label>
+
+
+                    <input {{ 'checked' if validation == 2 else '' }} class="primary-filter-radio" type="radio" name="validation" value="2" id="validation-external" style="display: none;">
+                    <label for="validation-external" class="primary-filter-label">
+                        <span class="material-symbols-outlined" style="transform: rotate(0deg);">task_alt</span>
+                        Externally Validated
+                    </label>
+                </div>
+            </div>
+
             <h4>Model Filters</h4>
             <p style="margin: 0 0 8px 0; font-size: 10px; color: var(--dark-gray-1); font-weight: 430;" class="clear-filters-text">
                 {{ num_filters }} applied
@@ -85,7 +104,7 @@
                     <input type="number" class="slider textinput-submit-on-enter" name="{{ slider[0] }}_max" value="{{ slider_vals[loop.index0].max }}" min="{{ slider[2] }}" max="{{ slider[3] }}">
 
 
-                    <a href="{{ slider_vals[loop.index0].reset_url }}" class="reset-filter-container" id="reset-button-{{ slider[0] }}" {{ 'style="display: none"' if not slider_vals[loop.index0].reset_url else '' }}>
+                    <a href="{{ slider_vals[loop.index0].reset_url }}" class="reset-filter-container" id="reset-button-{{ slider[0] }}" {{ 'style="display: none"' if not slider_vals[loop.index0].reset_url }}>
                         <span class="material-symbols-outlined reset-filter-button">refresh</span>
                     </a>
 
@@ -98,6 +117,12 @@
                         </div> 
                     {% endif %} #}
 
+                </div>
+                <div class="subject-count-warning-container" {{ 'style="display: none"' if (not slider_vals[loop.index0].reset_url) or (slider[0] != 'subjects') }}>
+                    <span class="material-symbols-outlined">priority_high</span>
+                    <p class="subject-count-warning">
+                    Filtering by subject count will exclude all models that do not report subject counts
+                    </p>
                 </div>
                 {# {{ loop.index0 }}
                 {{ slider }} #}
@@ -141,12 +166,15 @@
                 <div class="model-card" data-catalogpagelink="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}">
                     <div class="model-header">
                         <div class="model-header-text">
-                            <h4 class="model-name"><a href="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}" style="color: inherit;">{{ model.name }}</a></h4>
+                            <span class="name-version-container"><h4 class="model-name"><a href="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}" style="color: inherit;">{{ model.name }}</a></h4>{%- if model.version %}<span class="info-chip">{{ model.version }}</span>{% endif -%}</span>
                             <p class="model-meta">
-                                {%- if model.creator_org %}{{ model.creator_org }}{% endif -%}
-                                {%- if model.version %} &CenterDot; {{ model.version }}{% endif -%}
-                                {%- if model.num_parameters %}{%- if model.creator_org %} &CenterDot; {% endif -%}{{ '{:,}'.format(model.num_parameters) }} params{% endif -%}
-                                {%- if model_paper_years.get(model.model_id) %}{%- if model.creator_org or model.num_parameters %} &CenterDot; {% endif -%}{{ model_paper_years.get(model.model_id) }}{% endif -%}
+                                {% if model.creator_org %}{{ model.creator_org }}
+                                    {# <span class="creator-container">
+                                        <a class="model-creator" href="/catalog/{{ model.creator_org }}">{{ model.creator_org }}</a>
+                                        <span class="model-creator-hover-indicator">All models by <br><b style="font-weight: 600;">{{ model.creator_org }}</b></span>
+                                    </span> #}
+                                {% endif %}
+                                {%- if model_paper_years.get(model.model_id) %}{%- if model.creator_org %} &CenterDot; {% endif -%}{{ model_paper_years.get(model.model_id) }}{% endif -%}
                             </p>
                         </div>
                         <div class="model-header-icons">

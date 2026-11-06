@@ -138,6 +138,15 @@ against existing datasets first, to avoid creating duplicates):
 ```
 ```json
 {
+  "dataset_id": 42,
+  "roles": [
+    { "role": "train", "n_subjects_used": 8000 },
+    { "role": "test", "n_subjects_used": 2000, "eval_setting": "internal" }
+  ]
+}
+```
+```json
+{
   "name": "PTB-XL",
   "source_url": "https://physionet.org/content/ptb-xl/",
   "modality": "12-lead ECG",
@@ -152,9 +161,17 @@ against existing datasets first, to avoid creating duplicates):
 }
 ```
 
-- `roles`: any of `train`, `validation`, `test`, `pretrain`. Omit for an
-  unspecified role, or list several if the same dataset serves multiple
-  roles.
+- `roles` (required, non-empty): any of `pretrain`, `train`, `test`. List
+  several if the same dataset serves multiple roles. Each entry is either the
+  bare role name or an object with the details of how *this model* used the
+  dataset (these live on the model-dataset link, not the dataset itself):
+  - `n_subjects_used`: subjects actually used for this role, if only part of
+    the dataset was used (the dataset's own `n_subjects` is its total size).
+  - `eval_setting` (`test` only): `internal` (held-out split of the
+    development data), `temporal` (same source, later time period),
+    `external` (different site/population), or `unknown`. This drives the
+    catalog's "Externally validated" filter.
+  - `notes`: free text about this link.
 - For a brand-new dataset: `name` is required; everything else is optional.
   `modality` is a modality reference (id/name/object, see above). `status`
   defaults to `"approved"` (an admin-driven import, unlike a public

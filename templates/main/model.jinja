@@ -122,7 +122,7 @@
 
         {# model specs #}
         <section class="info-card {{ 'wide' if not (model.license_name and model.model_url) else ''}}">
-            <h2 class="info-card-title"><span class="material-symbols-outlined">memory</span> Specifications</h2>
+            <h2 class="info-card-title">Specifications</h2>
             <div class="spec-list">
                 {{ spec_row('category', 'Architecture', model.architecture_name) }}
                 {% if model.architecture_detail %}
@@ -140,7 +140,7 @@
         {# license #}
         {% if model.license_name and model.model_url %}
             <section class="info-card">
-                <h2 class="info-card-title"><span class="material-symbols-outlined">gavel</span> License</h2>
+                <h2 class="info-card-title">License</h2>
                 <div class="license-block">
                         <p class="license-name">
                             {% if model.license_url %}
@@ -194,7 +194,7 @@
         {# paper #}
         {% if paper %}
             <section class="info-card wide">
-                <h2 class="info-card-title"><span class="material-symbols-outlined">description</span> Publication</h2>
+                <h2 class="info-card-title">Publication</h2>
                 <div class="paper-block">
                     <p class="paper-title">
                         {% if paper.url %}
@@ -214,78 +214,115 @@
             </section>
         {% endif %}
 
-        {# datasets #}
-        {% if datasets %}
+
+        {# outputs #}
+        {% if outputs %}
             <section class="info-card wide">
-                <h2 class="info-card-title"><span class="material-symbols-outlined">database</span> Training &amp; evaluation data</h2>
-                <div class="dataset-list">
-                    {% for ds in datasets %}
-                        <div class="dataset-item">
-                            <div class="dataset-header">
-                                <p class="dataset-name">
-                                    {% if ds.source_url %}
-                                        <a href="{{ ds.source_url }}" target="_blank" rel="noopener noreferrer">{{ ds.name }} <span class="material-symbols-outlined external-arrow">open_in_new</span></a>
-                                    {% else %}
-                                        {{ ds.name }}
-                                    {% endif %}
-                                </p>
-                                <div class="dataset-roles">
-                                    {% for role in ds.roles %}<span class="role-badge role-{{ role }}">{{ role }}</span>{% endfor %}
-                                </div>
-                            </div>
-                            <p class="dataset-meta">
-                                {%- if ds.n_subjects %}<span class="material-symbols-outlined">public</span> {{ '{:,}'.format(ds.n_subjects) }} subjects{% endif -%}
-                                {%- if ds.country %}{%- if ds.n_subjects %} &CenterDot; {% endif -%}{{ ds.country }}{% endif -%}
-                                {%- if ds.collection_period %} &CenterDot; {{ ds.collection_period }}{% endif -%}
-                            </p>
-                            {% if ds.demographics_summary %}
-                                <p class="dataset-demo">{{ ds.demographics_summary }}</p>
-                            {% endif %}
-                        </div>
-                    {% endfor %}
-                </div>
-            </section>
-        {% elif model.training_datasets_raw %}
-            <section class="info-card wide">
-                <h2 class="info-card-title"><span class="material-symbols-outlined">database</span> Training &amp; evaluation data</h2>
-                <p class="dataset-demo">{{ model.training_datasets_raw }}</p>
+                <h2 class="info-card-title">
+                    Outputs
+                    {#<span style="text-align: right;">input{{ 's' if input_modalities|length > 1 }}: {{ input_modalities|join(', ') }}</span>#}
+                </h2>
+
+
+                {# {{ outputs[0] }} #}
+                <table class="model-info-table">
+                    <tbody>
+                        
+                        {% for output in outputs %}
+                            <tr>
+                                <td>{{ output.target }}{#<span class="secondary-title"> &centerdot; {{ 'TODO: OTHER STUFF' }}</span>#}</td>
+                                <td class="info-chip-cell"><div class="info-chip-container"><span class="info-chip">{{ output.task }}</span></div></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </section>
         {% endif %}
 
-        {# outputs / performance #}
-        {% if outputs %}
+
+        {# datasets #}
+        {% if data_groups %}
             <section class="info-card wide">
-                <h2 class="info-card-title"><span class="material-symbols-outlined">science</span> Capabilities &amp; performance</h2>
-                <div class="output-list">
-                    {% for output in outputs %}
-                        <div class="output-item">
-                            <div class="output-header">
-                            {# {{ output.description }}
-                            {{ output.task }} #}
-                                <p class="output-name">
-                                    {{ output.description or output.task or 'Output' }}
-                                </p>
-                                <div class="output-badges">
-                                    {% if output.task and output.description %}<span class="output-badge">{{ output.task }}</span>{% endif %}
-                                    {% if output.target and 'other' not in output.target.lower() %}<span class="output-badge target">{{ output.target }}</span>{% endif %}
-                                </div>
-                            </div>
-                            {% if output.metrics %}
-                                <div class="metric-row">
-                                    {% for m in output.metrics %}
-                                        <div class="metric-chip">
-                                            <span class="metric-value">{{ m.value }}{% if m.ci_low is not none and m.ci_high is not none %} <span class="metric-ci">({{ m.ci_low }}–{{ m.ci_high }})</span>{% endif %}</span>
-                                            <span class="metric-name">{{ m.metric }}</span>
-                                            {% if m.eval_dataset_label %}<span class="metric-eval">{{ m.eval_dataset_label }}{% if m.evaluation_kind and m.evaluation_kind != 'unknown' %} &middot; {{ m.evaluation_kind }}{% endif %}</span>{% endif %}
+                <h2 class="info-card-title">Training &amp; evaluation data</h2>
+                
+                
+                <table class="model-info-table">
+                    <tbody>
+                        {% for data_group in data_groups %}
+                            {% for ds in data_group.datasets %}
+                                <tr>
+                                    <td {{ 'style="border-bottom: 1.5px solid transparent;"' if loop.index != loop|length }}>
+                                        <div class="data-group-label-container secondary-title">
+                                            {{ data_group.label if loop.index == 1 }}
                                         </div>
-                                    {% endfor %}
-                                </div>
-                            {% endif %}
-                        </div>
-                    {% endfor %}
-                </div>
+                                    </td>
+                                    <td style="line-height: 1.45;">
+                                        {{ ds.name }}<br>
+                                        <span class="info-subtitle">{{ ds.usage_text }}</span>
+                                    </td>
+                                    <td class="info-chip-cell">
+                                        <div class="info-chip-container">
+                                            {% if 'pretrain' in ds.roles %}{% if ds.links.pretrain.n_subjects_used %}<span class="info-chip">{{ "{:,}".format(ds.links.pretrain.n_subjects_used | int) }} pretrain</span>{% endif %}{% endif %}
+                                            {% if 'train' in ds.roles %}{% if ds.links.train.n_subjects_used %}<span class="info-chip">{{ "{:,}".format(ds.links.train.n_subjects_used | int) }} train</span>{% endif %}{% endif %}
+                                            {% if 'test' in ds.roles %}{% if ds.links.test.n_subjects_used %}<span class="info-chip">{{ "{:,}".format(ds.links.test.n_subjects_used | int) }} test</span>{% endif %}{% endif %}
+                                            {% if not (ds.n_used_development_display or ds.n_used_test_display) %}{% if ds.n_subjects %}<span class="info-chip">{{ "{:,}".format(ds.n_subjects | int) }} total</span>{% else %}<span class="info-chip">n not reported</span>{% endif %}{% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </table>
             </section>
         {% endif %}
+
+
+        {# metrics #}
+        {# {{ performance }} #}
+        {% if performance.rows %}
+            <section class="info-card wide">
+                <h2 class="info-card-title">
+                    Performance
+                    {#<span style="text-align: right;">input{{ 's' if input_modalities|length > 1 }}: {{ input_modalities|join(', ') }}</span>#}
+                </h2>
+
+
+                {# {{ outputs[0] }} #}
+                <table class="model-info-table">
+                    <thead>
+                        <th>Output</th>
+                        <th>Metric</th>
+                        {% for col in performance.columns %}
+                            <th>{{ col.name }}</th>
+                        {% endfor %}
+                    </thead>
+
+                    <tbody>
+                        {% for row in performance.rows %}
+                            <tr>
+                                {% if row.first_for_output %}<td rowspan="{{ row.output_row_count }}">{{ row.output_name }}</td>{% endif %}
+                                <td>{{ row.metric }}</td>
+                                {% for col in performance.columns %}
+                                    <td style="text-align: center;">
+                                        {% if row.cells.get(col.key) %}
+                                            <span class="performance-val">{{ row.cells.get(col.key)[0].value }}</span>
+                                            {% if row.cells.get(col.key)[0].ci_low and row.cells.get(col.key)[0].ci_high 
+                                                and row.cells.get(col.key)[0].ci_low != row.cells.get(col.key)[0].ci_high %}
+                                                <span class="performance-range-vals">{{ row.cells.get(col.key)[0].ci_low }}-{{ row.cells.get(col.key)[0].ci_high }}</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="performance-range-vals">Not reported</span>
+                                        {% endif %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        {% endif %}
+
+
 
     </div>
 </div>

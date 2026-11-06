@@ -1,7 +1,7 @@
 import sqlite3
 import pandas as pd
 
-def compile_database_to_csv(db_path="/Users/cam/Downloads/cardio_catalog-20260919-124836.db", output_csv="/Users/cam/Downloads/cardio_catalog_review2.csv"):
+def compile_database_to_csv(db_path="/Users/cam/Documents/Broad/CVAI-catalog/databases/cardio_catalog.db", output_csv="/Users/cam/Downloads/cardio_catalog_review2.csv"):
     """
     Compiles key information from cardio_catalog.db into a CSV for human review.
     Uses COALESCE to safely handle NULL fields during string concatenation.
@@ -103,7 +103,7 @@ def compile_database_to_csv(db_path="/Users/cam/Downloads/cardio_catalog-2026091
     conn.close()
 
 
-def compile_target_task_by_model_to_csv(db_path="/Users/cam/Downloads/cardio_catalog-20260919-124836.db", output_csv="/Users/cam/Downloads/clinical_target_task_type_by_model.csv"):
+def compile_target_task_by_model_to_csv(db_path="/Users/cam/Documents/Broad/CVAI-catalog/databases/cardio_catalog.db", output_csv="/Users/cam/Downloads/clinical_target_task_type_by_model.csv"):
     """
     Exports one row per (model, clinical target, task type) combination the
     model actually targets, each with its broad group - for computing
@@ -194,7 +194,7 @@ def compile_target_task_by_model_to_csv(db_path="/Users/cam/Downloads/cardio_cat
 
 if __name__ == "__main__":
     compile_database_to_csv()
-    compile_target_task_by_model_to_csv()
+    # compile_target_task_by_model_to_csv()
     # compile_target_task_flat_to_csv()
 
 

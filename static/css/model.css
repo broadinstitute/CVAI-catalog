@@ -391,165 +391,6 @@
     color: var(--accent-color);
 }
 
-/* ===== datasets ===== */
-.dataset-list {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-.dataset-item {
-    padding: 14px 16px;
-    background-color: white;
-    border: 1.5px solid var(--light-gray-2);
-    border-radius: 6px;
-}
-.dataset-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-.dataset-name {
-    margin: 0;
-    font-size: 14.5px;
-    font-weight: 600;
-}
-.dataset-name a {
-    color: inherit;
-    text-decoration: none;
-}
-.dataset-name a:hover {
-    text-decoration: underline;
-}
-.dataset-roles {
-    display: flex;
-    gap: 5px;
-}
-.role-badge {
-    font-size: 10.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    padding: 2px 8px;
-    border-radius: 100px;
-
-    white-space: nowrap;
-}
-.role-train {
-    background-color: color-mix(in srgb, #6c7ec2 22%, var(--light-gray-2));
-    color: #33418a;
-}
-.role-test,
-.role-validation {
-    background-color: color-mix(in srgb, #c8825e 22%, var(--light-gray-2));
-    color: #8a4a26;
-}
-.role-pretrain {
-    background-color: color-mix(in srgb, #7cb06d 22%, var(--light-gray-2));
-    color: #35622a;
-}
-.dataset-meta {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
-    margin: 8px 0 0 0;
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--dark-gray-1);
-}
-.dataset-meta .material-symbols-outlined {
-    font-size: 15px;
-    vertical-align: middle;
-}
-.dataset-demo {
-    margin: 8px 0 0 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: #4a4a4a;
-}
-
-/* ===== outputs / capabilities ===== */
-.output-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-.output-item {
-    padding: 12px 16px;
-    background-color: white;
-    border: 1.5px solid var(--light-gray-2);
-    border-radius: 6px;
-}
-.output-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-.output-name {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 550;
-}
-.output-badges {
-    display: flex;
-    gap: 5px;
-    flex-wrap: wrap;
-}
-.output-badge {
-    font-size: 11px;
-    font-weight: 550;
-    padding: 2px 9px;
-    border-radius: 100px;
-    background-color: var(--light-gray-2);
-    color: var(--dark-gray-1);
-    white-space: nowrap;
-}
-.output-badge.target {
-    background-color: color-mix(in srgb, #c8825e 20%, var(--light-gray-2));
-    color: #8a4a26;
-}
-.metric-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 12px;
-}
-.metric-chip {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    padding: 7px 12px;
-    background-color: var(--light-gray-1);
-    border: 1.5px solid var(--light-gray-2);
-    border-radius: 6px;
-    min-width: 90px;
-}
-.metric-value {
-    font-size: 17px;
-    font-weight: 700;
-}
-.metric-ci {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--dark-gray-1);
-}
-.metric-name {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: var(--dark-gray-1);
-}
-.metric-eval {
-    font-size: 10.5px;
-    color: var(--dark-gray-1);
-    margin-top: 1px;
-}
-
 /* ===== tags (shared look with catalog) ===== */
 .model-tags {
     display: flex;
@@ -612,4 +453,81 @@
     .model-grid {
         grid-template-columns: 1fr;
     }
+}
+
+
+
+
+.model-info-table {
+    width: 100%;
+    border-spacing: 0;
+}
+
+.model-info-table td, .model-info-table th {
+    padding: 9px;
+    font-size: 14px;
+    font-weight: 550;
+}
+.model-info-table th {
+    font-weight: 650;
+}
+.secondary-title {
+    color: var(--dark-gray-1);
+    font-weight: 450;
+}
+
+.info-subtitle {
+    color: var(--dark-gray-1);
+    font-weight: 400;
+    font-size: 12px;
+}
+
+.model-info-table tr:not(:last-child) td {
+    border-bottom: 1.5px solid var(--light-gray-3);
+}
+.model-info-table thead:not(:last-child) th {
+    border-bottom: 1.5px solid var(--light-gray-3);
+}
+
+/* td:has(.data-group-label-container) {
+    vertical-align: top;
+    padding-top: 14px;
+} */
+
+/* .info-chip-cell {
+} */
+.info-chip-container {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+
+    flex-wrap: wrap;
+    
+    flex-direction: row;
+    gap: 4px;
+
+    width: 100%;
+    height: 100%;
+}
+.info-chip {
+    padding: 3px 5px;
+    background-color: var(--light-gray-3);
+    border-radius: 3px;
+
+    font-size: 12px;
+    color: var(--dark-gray-1);
+
+    /* text-wrap: none; */
+    white-space: nowrap;
+}
+
+.performance-val {
+    font-size: 16px;
+    font-weight: 650;
+}
+.performance-range-vals {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--dark-gray-1);
+    margin-left: 4px;
 }

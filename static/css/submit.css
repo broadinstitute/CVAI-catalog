@@ -326,6 +326,49 @@ input:disabled {
     grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
 }
 
+/* one row per dataset role; link-level inputs only show once the role is ticked */
+.role-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.role-row {
+    display: grid;
+    grid-template-columns: 190px 1fr;
+    align-items: start;
+    gap: 6px 14px;
+    padding: 6px 10px;
+    border: 1.5px solid var(--light-gray-2);
+    border-radius: 6px;
+    background-color: white;
+}
+.role-row:has(.role-toggle:checked) {
+    border-color: color-mix(in srgb, var(--accent-color) 35%, var(--light-gray-2));
+}
+.role-toggle-label {
+    margin: 6px 0;
+    font-weight: 600;
+}
+.role-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px 14px;
+}
+.role-row:not(:has(.role-toggle:checked)) .role-details {
+    display: none;
+}
+.role-field {
+    margin: 0;
+}
+.role-notes-field {
+    grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+    .role-row {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* outputs and metrics */
 #outputs-container {
     display: flex;

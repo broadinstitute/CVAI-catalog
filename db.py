@@ -89,6 +89,129 @@ JUNCTION_TABLES = {
     'task_type_id': 'outputs',
 }
 
+# just translates to headings
+DATA_GROUPS = [
+    ('pretraining', 'Pretraining'),
+    ('development', 'Development'),
+    ('temporal', 'Temporal test'),
+    ('external', 'External test'),
+    ('test', 'Test (setting not classified)'),
+]
+
+# more translations
+EVAL_LABELS = {
+    'internal': 'Internal',
+    'temporal': 'Temporal',
+    'external': 'External',
+    'unknown': 'Unclear',
+    None: 'Unclassified',
+}
+
+# order that test datasets are listed in
+EVAL_ORDER = {'internal': 0, 'temporal': 1, 'external': 2, 'unknown': 3, None: 4}
+
+OUTPUT_TYPE_LABELS = {
+    'probability': 'probability',
+    'label': 'class label',
+    'scalar': 'value',
+    'mask': 'segmentation mask',
+    'vector': 'embedding',
+    'bbox': 'bounding boxes',
+    'text': 'text',
+}
+ 
+UNSPECIFIED_COLUMN = 'unspecified'
+
+
+
+# helpers
+
+def _fmt_int(n):
+    return f'{n:,}' if n is not None else None
+
+
+def _format_metric(value, ci_low, ci_high):
+    """Return (value_display, ci_display). Uses 2 decimals, or 3 if the CI would
+    otherwise collapse to a single number (e.g. '0.84-0.84'); drops a CI that
+    still collapses at 3 decimals."""
+    if value is None:
+        return None, None
+    if ci_low is None or ci_high is None:
+        return f'{value:.2f}', None
+    for decimals in (2, 3):
+        lo, hi = f'{ci_low:.{decimals}f}', f'{ci_high:.{decimals}f}'
+        if lo != hi:
+            return f'{value:.{decimals}f}', f'{lo}\u2013{hi}'
+    return f'{value:.2f}', None
+ 
+ 
+def _usage_text(roles, eval_setting):
+    """One plain-language sentence describing how the model used a dataset."""
+    has = set(roles)
+    trained = has & {'train', 'pretrain'}
+    if 'pretrain' in has and 'train' in has:
+        base = 'Pretrained and fine-tuned on'
+    elif 'pretrain' in has:
+        base = 'Pretrained on'
+    elif 'train' in has:
+        base = 'Trained on'
+    else:
+        base = None
+ 
+    if 'test' not in has:
+        return f'{base} this data' if base else None
+    if trained:
+        if eval_setting == 'temporal':
+            return f'{base} this data, then tested on a later time period'
+        return f'{base} this data, then tested on held-out patients'
+    return {
+        'external': 'Tested only; not used in development',
+        'temporal': 'Tested only; collected after development',
+        'internal': 'Tested only; held-out data from the development population',
+    }.get(eval_setting, 'Tested only')
+ 
+ 
+def _data_group(roles, eval_setting):
+    has = set(roles)
+    if 'train' in has:
+        return 'development'
+    if 'test' in has and 'pretrain' in has:
+        return 'development'
+    if 'pretrain' in has:
+        return 'pretraining'
+    if eval_setting == 'external':
+        return 'external'
+    if eval_setting == 'temporal':
+        return 'temporal'
+    if eval_setting == 'internal':
+        return 'development'
+    return 'test'
+ 
+ 
+def _output_labels(output):
+    """display_name (what it predicts), type_label (task), detail (form/unit)."""
+    display_name = output['target'] or output['task'] or 'Output'
+    dtype = output['output_data_type']
+    parts = []
+    if dtype:
+        parts.append(OUTPUT_TYPE_LABELS.get(dtype, dtype))
+    if output['unit']:
+        parts.append(output['unit'])
+    if output['num_classes']:
+        parts.append(f"{output['num_classes']} classes")
+    if output['vector_dim']:
+        parts.append(f"{output['vector_dim']}-dim")
+    return display_name, output['task'], ' \u00b7 '.join(parts) or None
+ 
+
+def _best_eval_level(datasets):
+    settings = {ds['eval_setting'] for ds in datasets if 'test' in ds['roles']}
+    for level in ('external', 'temporal', 'internal'):
+        if level in settings:
+            return level
+    return 'unclassified' if any('test' in ds['roles'] for ds in datasets) else 'none'
+
+
 
 def is_excluded_tag(name):
     # "Other" / "Unknown" tags are catch-all placeholders, not meaningful tags
@@ -163,18 +286,35 @@ def get_model_paper_years(con, cur, model_ids):
 
 def get_model_detail(con, model_key=None, model_id=None):
     """Assemble everything shown on a single model's page into one dict.
-
+ 
     Looks the model up by model_key or model_id (exactly one must be given).
     Returns None if no model matches.
+ 
+    Template-facing keys:
+      model, paper, files            normal stuff
+      input_modalities               list of modality names (model inputs)
+      outputs                        list; each has display_name, type_label, detail,
+                                     description, metrics (raw, unchanged shape)
+      datasets                       flat list (backwards compatible) with roles plus
+                                     link-level fields; see below
+      data_groups                    [{key, label, datasets: [...]}] non-empty only,
+                                     in page order
+      performance                    {columns, rows, has_unspecified, is_empty}
+      eval_level                     'external' | 'temporal' | 'internal' |
+                                     'unclassified' | 'none'
     """
-    con.row_factory = sqlite3.Row
+    if (model_key is None) == (model_id is None):
+        raise ValueError('Pass exactly one of model_key or model_id')
+ 
     cur = con.cursor()
-
+    cur.row_factory = sqlite3.Row  # scoped to this cursor; doesn't change the caller's connection
+ 
     if model_id is not None:
         where_clause, where_param = 'm.model_id = ?', model_id
     else:
         where_clause, where_param = 'm.model_key = ?', model_key
 
+    # license stuff and other general model bits
     cur.execute(
         'SELECT m.*, '
         '       l.name AS license_name, l.spdx_id AS license_spdx, l.url AS license_url, '
@@ -195,9 +335,9 @@ def get_model_detail(con, model_key=None, model_id=None):
     model = cur.fetchone()
     if model is None:
         return None
-
+ 
     model_id = model['model_id']
-
+ 
     # Paper: it's a many-to-many, but every model currently has exactly one linked
     # paper, so we surface a single paper (preferring the 'original' relationship).
     cur.execute(
@@ -209,24 +349,36 @@ def get_model_detail(con, model_key=None, model_id=None):
         (model_id,)
     )
     paper = cur.fetchone()
-
-    # Datasets used, grouped so a dataset used for multiple roles (e.g. train + test)
-    # appears once with all its roles collected together.
+ 
     cur.execute(
-        'SELECT md.role, d.dataset_id, d.name, d.source_url, d.n_subjects, '
+        'SELECT mo.name FROM model_modalities mm '
+        'JOIN modalities mo ON mm.modality_id = mo.modality_id '
+        "WHERE mm.model_id = ? AND mm.role = 'input' "
+        'ORDER BY mo.modality_id',
+        (model_id,)
+    )
+    input_modalities = [r['name'] for r in cur.fetchall()]
+ 
+    # Datasets: one entry per dataset, with every role this model used it in.
+    # Link-level columns are aliased so they don't collide with dataset columns
+    # (both tables have `notes`).
+    cur.execute(
+        'SELECT md.role, md.eval_setting, md.n_subjects_used, md.notes AS link_notes, '
+        '       d.dataset_id, d.name, d.source_url, d.n_subjects, '
         '       d.country, d.collection_period, d.demographics_summary, '
         '       d.demographics_completeness, d.modality_id, '
-        '       d.status, d.notes, mod.name AS modality_name '
+        '       d.status, d.notes AS dataset_notes, mod.name AS modality_name '
         'FROM model_datasets md JOIN datasets d ON md.dataset_id = d.dataset_id '
         'LEFT JOIN modalities mod ON d.modality_id = mod.modality_id '
         'WHERE md.model_id = ? '
-        'ORDER BY d.name ASC',
+        "ORDER BY CASE md.role WHEN 'pretrain' THEN 0 WHEN 'train' THEN 1 ELSE 2 END, d.name ASC",
         (model_id,)
     )
-    datasets = {}
+    by_id = {}
     for row in cur.fetchall():
-        ds = datasets.setdefault(row['dataset_id'], {
+        ds = by_id.setdefault(row['dataset_id'], {
             'dataset_id': row['dataset_id'],
+            'anchor': f"dataset-{row['dataset_id']}",
             'name': row['name'],
             'source_url': row['source_url'],
             'n_subjects': row['n_subjects'],
@@ -236,15 +388,46 @@ def get_model_detail(con, model_key=None, model_id=None):
             'demographics_completeness': row['demographics_completeness'],
             'modality_id': row['modality_id'],
             'status': row['status'],
-            'notes': row['notes'],
+            'notes': row['dataset_notes'],
             'modality_name': row['modality_name'],
             'roles': [],
+            'links': {},            # role -> {n_subjects_used, notes, eval_setting}
+            'eval_setting': None,   # from the test link, if any
+            'n_used_development': None,
+            'n_used_test': None,
         })
-        if row['role'] and row['role'] not in ds['roles']:
-            ds['roles'].append(row['role'])
-    datasets = list(datasets.values())
-
+        role = row['role']
+        if role not in ds['roles']:
+            ds['roles'].append(role)
+        ds['links'][role] = {
+            'n_subjects_used': row['n_subjects_used'],
+            'notes': row['link_notes'],
+            'eval_setting': row['eval_setting'],
+        }
+        if role == 'test':
+            ds['eval_setting'] = row['eval_setting']
+            ds['n_used_test'] = row['n_subjects_used']
+        elif role == 'train' or (role == 'pretrain' and ds['n_used_development'] is None):
+            ds['n_used_development'] = row['n_subjects_used']
+ 
+    datasets = list(by_id.values())
+    for ds in datasets:
+        ds['group'] = _data_group(ds['roles'], ds['eval_setting'])
+        ds['usage_text'] = _usage_text(ds['roles'], ds['eval_setting'])
+        ds['eval_label'] = EVAL_LABELS[ds['eval_setting']] if 'test' in ds['roles'] else None
+        ds['n_used_development_display'] = _fmt_int(ds['n_used_development'])
+        ds['n_used_test_display'] = _fmt_int(ds['n_used_test'])
+        ds['n_subjects_display'] = _fmt_int(ds['n_subjects'])
+ 
+    data_groups = []
+    for key, label in DATA_GROUPS:
+        members = [ds for ds in datasets if ds['group'] == key]
+        if members:
+            data_groups.append({'key': key, 'label': label, 'datasets': members})
+ 
+    # ------------------------------------------------------------------ #
     # Outputs (what the model predicts) with any attached performance metrics.
+    # ------------------------------------------------------------------ #
     cur.execute(
         'SELECT o.output_id, o.task_type_id, o.clinical_target_id, tt.name AS task, ct.name AS target, '
         '       o.output_data_type, o.unit, o.num_classes, o.vector_dim, o.description '
@@ -256,9 +439,10 @@ def get_model_detail(con, model_key=None, model_id=None):
         (model_id,)
     )
     outputs = [dict(row) for row in cur.fetchall()]
-
+ 
     cur.execute(
         'SELECT o.output_id, pm.metric_id, pm.metric_type_id, mt.name AS metric, '
+        '       mt.higher_is_better, '
         '       pm.value, pm.ci_low, pm.ci_high, pm.dataset_id AS eval_dataset_id, '
         '       pm.evaluation_kind, pm.eval_dataset_label, pm.subgroup, '
         '       pm.notes AS metric_notes, pm.source_url AS metric_source_url '
@@ -269,12 +453,100 @@ def get_model_detail(con, model_key=None, model_id=None):
         'ORDER BY pm.metric_id ASC',
         (model_id,)
     )
+    metrics = [dict(row) for row in cur.fetchall()]
+    for m in metrics:
+        m['value_display'], m['ci_display'] = _format_metric(m['value'], m['ci_low'], m['ci_high'])
+ 
     metrics_by_output = {}
-    for row in cur.fetchall():
-        metrics_by_output.setdefault(row['output_id'], []).append(dict(row))
+    for m in metrics:
+        metrics_by_output.setdefault(m['output_id'], []).append(m)
     for output in outputs:
+        output['display_name'], output['type_label'], output['detail'] = _output_labels(output)
         output['metrics'] = metrics_by_output.get(output['output_id'], [])
+    # Clinical targets are coarse (e.g. two 'Valvular disease' outputs); disambiguate by task.
+    name_counts = {}
+    for output in outputs:
+        name_counts[output['display_name']] = name_counts.get(output['display_name'], 0) + 1
+    for output in outputs:
+        if name_counts[output['display_name']] > 1 and output['type_label']:
+            output['display_name'] = f"{output['display_name']} ({output['type_label'].lower()})"
+ 
+    # ------------------------------------------------------------------ #
+    # Performance table: rows = output x metric (x subgroup), columns = test
+    # datasets. Column keys are strings so templates can do row.cells.get(col.key).
+    # ------------------------------------------------------------------ #
+    columns = {}
+    for ds in datasets:
+        if 'test' in ds['roles']:
+            columns[f"d{ds['dataset_id']}"] = {
+                'key': f"d{ds['dataset_id']}",
+                'dataset_id': ds['dataset_id'],
+                'name': ds['name'],
+                'anchor': ds['anchor'],
+                'eval_setting': ds['eval_setting'],
+                'eval_label': ds['eval_label'],
+                'n_display': ds['n_used_test_display'],
+            }
+    for m in metrics:
+        if m['eval_dataset_id'] is None:
+            key = UNSPECIFIED_COLUMN
+            if key not in columns:
+                columns[key] = {'key': key, 'dataset_id': None, 'name': 'Dataset not specified',
+                                'anchor': None, 'eval_setting': None, 'eval_label': None,
+                                'n_display': None}
+        else:
+            key = f"d{m['eval_dataset_id']}"
+            if key not in columns:  # metric on a dataset without a test link (data issue)
+                ds = by_id.get(m['eval_dataset_id'])
+                setting = m['evaluation_kind'] if m['evaluation_kind'] in ('internal', 'external') else None
+                columns[key] = {'key': key, 'dataset_id': m['eval_dataset_id'],
+                                'name': ds['name'] if ds else (m['eval_dataset_label'] or 'Unknown dataset'),
+                                'anchor': ds['anchor'] if ds else None,
+                                'eval_setting': setting, 'eval_label': EVAL_LABELS[setting],
+                                'n_display': None}
+        m['column_key'] = key
 
+    # Only keep test datasets that actually have metrics reported on them.
+    used_keys = {m['column_key'] for m in metrics}
+    column_list = sorted(
+        (c for c in columns.values() if c['key'] in used_keys),
+        key=lambda c: (c['key'] == UNSPECIFIED_COLUMN, EVAL_ORDER.get(c['eval_setting'], 4), c['name'] or ''),
+    )
+ 
+    rows = []
+    output_order = {o['output_id']: i for i, o in enumerate(outputs)}
+    output_by_id = {o['output_id']: o for o in outputs}
+    row_index = {}
+    for m in sorted(metrics, key=lambda m: (output_order.get(m['output_id'], 0), m['metric_type_id'])):
+        rkey = (m['output_id'], m['metric_type_id'], m['subgroup'])
+        if rkey not in row_index:
+            out = output_by_id.get(m['output_id'], {})
+            row_index[rkey] = {
+                'output_id': m['output_id'],
+                'output_name': out.get('display_name'),
+                'metric': m['metric'],
+                'higher_is_better': m['higher_is_better'],
+                'subgroup': m['subgroup'],
+                'cells': {},   # column_key -> list of metric dicts (usually one)
+            }
+            rows.append(row_index[rkey])
+        row_index[rkey]['cells'].setdefault(m['column_key'], []).append(m)
+ 
+    # Mark the first row of each output so templates can render a group header / rowspan.
+    prev = None
+    for r in rows:
+        r['first_for_output'] = r['output_id'] != prev
+        prev = r['output_id']
+    for r in rows:
+        r['output_row_count'] = sum(1 for x in rows if x['output_id'] == r['output_id'])
+ 
+    performance = {
+        'columns': column_list,
+        'rows': rows,
+        'has_unspecified': UNSPECIFIED_COLUMN in columns,
+        'is_empty': not rows,
+    }
+ 
     # Downloadable files (weights, scripts, etc.) - powers the download section.
     cur.execute(
         'SELECT file_type, file_format, size_bytes, storage_path '
@@ -282,56 +554,101 @@ def get_model_detail(con, model_key=None, model_id=None):
         (model_id,)
     )
     files = [dict(row) for row in cur.fetchall()]
-
     for file in files:
         file['download_link'] = f'/catalog/{model["model_key"]}/download'
-
+ 
     return {
         'model': model,
         'paper': paper,
-        'datasets': datasets,
+        'input_modalities': input_modalities,
         'outputs': outputs,
+        'datasets': datasets,
+        'data_groups': data_groups,
+        'performance': performance,
+        'eval_level': _best_eval_level(datasets),
         'files': files,
     }
 
 
 
+def get_model_eval_levels(con, model_ids):
+    """Map each model id to its best eval level ('external' | 'temporal' |
+    'internal' | 'unclassified' | 'none'), same rules as _best_eval_level.
+    Only test links matter for this, so we only pull those.
+    """
+    if not model_ids:
+        return {}
+
+    dict_cur = con.cursor()
+    dict_cur.row_factory = sqlite3.Row
+
+    placeholders = ','.join(['?'] * len(model_ids))
+    dict_cur.execute(
+        'SELECT md.model_id AS model_id, md.dataset_id AS dataset_id, md.eval_setting AS eval_setting '
+        'FROM model_datasets md JOIN datasets d ON md.dataset_id = d.dataset_id '
+        f"WHERE md.role = 'test' AND md.model_id IN ({placeholders})",
+        model_ids
+    )
+
+    # rebuild the per-dataset shape _best_eval_level expects, so both paths share one ranking
+    datasets_by_model = {model_id: [] for model_id in model_ids}
+    for row in dict_cur.fetchall():
+        datasets_by_model[row['model_id']].append({'roles': ['test'], 'eval_setting': row['eval_setting']})
+
+    return {model_id: _best_eval_level(datasets) for model_id, datasets in datasets_by_model.items()}
+
+
+def get_best_eval_level(con, model_id=None):
+    """Get verification status of a single model from model id
+    """
+    if model_id is None:
+        raise ValueError('Pass exactly one model_id')
+    return get_model_eval_levels(con, [model_id])[model_id]
+
+
+
+
+
+def get_model_subject_sums(con, model_ids):
+    """Map each model id to the number of subjects it was developed on
+    (train + pretrain links), 0 if unknown.
+
+    Counts come from the link (model_datasets.n_subjects_used, i.e. how much of
+    the dataset this model actually used), falling back to the dataset's total
+    n_subjects when the link doesn't record one. A dataset used for both
+    pretraining and training is only counted once (the larger of the two).
+    """
+    if not model_ids:
+        return {}
+
+    dict_cur = con.cursor()
+    dict_cur.row_factory = sqlite3.Row
+
+    placeholders = ','.join(['?'] * len(model_ids))
+    dict_cur.execute(
+        'SELECT model_id, SUM(n) AS subject_sum FROM ('
+        '    SELECT md.model_id AS model_id, MAX(COALESCE(md.n_subjects_used, d.n_subjects)) AS n '
+        '    FROM model_datasets md JOIN datasets d ON md.dataset_id = d.dataset_id '
+        f"    WHERE md.role IN ('train', 'pretrain') AND md.model_id IN ({placeholders}) "
+        '    GROUP BY md.model_id, md.dataset_id'
+        ') GROUP BY model_id',
+        model_ids
+    )
+
+    sums = {model_id: 0 for model_id in model_ids}
+    for row in dict_cur.fetchall():
+        sums[row['model_id']] = row['subject_sum'] or 0
+    return sums
+
 
 def get_subject_sum(con, model_key=None, model_id=None):
-    """Sum all the subjects from the training and pretraining datasets for a model
+    """Development subject count for a single model (see get_model_subject_sums)
     """
-    con.row_factory = sqlite3.Row
-    cur = con.cursor()
-
-    if model_id is not None:
-        where_clause, where_param = 'm.model_id = ?', model_id
-    else:
-        where_clause, where_param = 'm.model_key = ?', model_key
-
-    cur.execute(
-        f"SELECT d.dataset_id, d.n_subjects, md.role "
-        f"FROM model_datasets md "
-        f"JOIN datasets d ON md.dataset_id = d.dataset_id "
-        f"JOIN models m ON md.model_id = m.model_id "
-        f"WHERE {where_clause} "
-        f"AND md.role IN ('train', 'pretrain')",
-        (where_param,)
-    )
-    
-    datasets = {}
-    for row in cur.fetchall():
-        ds = datasets.setdefault(row['dataset_id'], {
-            'n_subjects': row['n_subjects'],
-            'roles': []
-        })
-        if row['role'] and row['role'] not in ds['roles']:
-            ds['roles'].append(row['role'])
-            
-    datasets_list = list(datasets.values())
-
-    subject_sum = 0
-    for dataset in datasets_list:
-        if dataset['n_subjects']:
-            subject_sum += dataset['n_subjects'] 
-
-    return subject_sum
+    if (model_key is None) == (model_id is None):
+        raise ValueError('Pass exactly one of model_key or model_id')
+    if model_id is None:
+        row = con.execute('SELECT model_id FROM models WHERE model_key = ?', (model_key,)).fetchone()
+        if row is None:
+            return 0
+        model_id = row[0]
+    return get_model_subject_sums(con, [model_id])[model_id]

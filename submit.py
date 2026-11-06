@@ -11,7 +11,9 @@ submit_bp = Blueprint('submit', __name__)
 OUTPUT_METRIC_FIELD_RE = re.compile(r'^output-(\d+)-metric-(\d+)-(\w+)$')
 OUTPUT_FIELD_RE = re.compile(r'^output-(\d+)-(\w+)$')
 DATASET_FIELD_RE = re.compile(r'^dataset-(\d+)-')
-DATASET_ROLE_VALUES = {'train', 'validation', 'test', 'pretrain'}
+# Must match the CHECK constraints on model_datasets.role / eval_setting.
+DATASET_ROLE_VALUES = ('pretrain', 'train', 'test')
+EVAL_SETTING_VALUES = ('internal', 'temporal', 'external', 'unknown')
 
 
 def load_taxonomy(cur):
@@ -107,6 +109,37 @@ def parse_outputs(form):
     return [o for o in outputs if o['fields'].get('task_type_id') or o['fields'].get('clinical_target_id')]
 
 
+def parse_role_links(form, prefix):
+    """Per-role link details for one dataset block (one model_datasets row
+    each). A role counts if it's checked in '<prefix>roles'; its subject count
+    and notes come from '<prefix><role>_n_subjects_used' / '<prefix><role>_notes',
+    and only the test link gets an eval setting ('<prefix>test_eval_setting')."""
+    checked = set(form.getlist(prefix + 'roles'))
+    links = []
+    for role in DATASET_ROLE_VALUES:
+        if role not in checked:
+            continue
+        n_used = to_int_or_none(form.get(f'{prefix}{role}_n_subjects_used'))
+        eval_setting = form.get(f'{prefix}test_eval_setting') if role == 'test' else None
+        links.append({
+            'role': role,
+            'n_subjects_used': n_used if n_used and n_used > 0 else None,  # column CHECKs n > 0
+            'eval_setting': eval_setting if eval_setting in EVAL_SETTING_VALUES else None,
+            'notes': (form.get(f'{prefix}{role}_notes') or '').strip() or None,
+        })
+    return links
+
+
+def insert_dataset_links(cur, model_id, dataset_id, links):
+    """Insert one model_datasets row per link (from parse_role_links)."""
+    for link in links:
+        cur.execute(
+            'INSERT INTO model_datasets (model_id, dataset_id, role, eval_setting, n_subjects_used, notes) '
+            'VALUES (?, ?, ?, ?, ?, ?)',
+            (model_id, dataset_id, link['role'], link['eval_setting'], link['n_subjects_used'], link['notes'])
+        )
+
+
 def parse_datasets(form):
     """Groups flat 'dataset-<i>-field' form keys into an ordered list of
     dataset-usage entries, each either referencing an existing dataset_id or
@@ -120,9 +153,10 @@ def parse_datasets(form):
     datasets = []
     for i in sorted(indices):
         dataset_id_raw = form.get(f'dataset-{i}-dataset_id', '').strip()
-        roles = [r for r in form.getlist(f'dataset-{i}-roles') if r in DATASET_ROLE_VALUES]
+        links = parse_role_links(form, f'dataset-{i}-')
 
-        if not dataset_id_raw:
+        # model_datasets.role is NOT NULL, so a dataset with no role ticked can't be linked
+        if not dataset_id_raw or not links:
             continue
 
         if dataset_id_raw == 'other':
@@ -131,17 +165,17 @@ def parse_datasets(form):
                 continue  # incomplete "add new dataset" block, skip it
             datasets.append({
                 'is_new': True,
-                'roles': roles,
+                'links': links,
                 'new_name': new_name,
                 'new_source_url': form.get(f'dataset-{i}-new_source_url', '').strip() or None,
                 'new_modality_id': to_int_or_none(form.get(f'dataset-{i}-new_modality_id')),
                 'new_description': form.get(f'dataset-{i}-new_description', '').strip() or None,
-                'n_subjects': form.get(f'dataset-{i}-new_n_subjects', '').strip() or None
+                'n_subjects': to_int_or_none(form.get(f'dataset-{i}-new_n_subjects'))
             })
         else:
             dataset_id = to_int_or_none(dataset_id_raw)
             if dataset_id is not None:
-                datasets.append({'is_new': False, 'roles': roles, 'dataset_id': dataset_id})
+                datasets.append({'is_new': False, 'links': links, 'dataset_id': dataset_id})
 
     return datasets
 
@@ -308,11 +342,7 @@ def _insert_submission(cur, name, version, creator_org, description, code_url, m
         else:
             dataset_id = dataset['dataset_id']
 
-        for role in (dataset['roles'] or [None]):
-            cur.execute(
-                'INSERT INTO model_datasets (model_id, dataset_id, role) VALUES (?, ?, ?)',
-                (model_id, dataset_id, role)
-            )
+        insert_dataset_links(cur, model_id, dataset_id, dataset['links'])
 
     if paper_title:
         cur.execute(

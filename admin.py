@@ -15,7 +15,7 @@ from werkzeug.security import check_password_hash
 from db import get_connection, get_model_detail, DATABASE_PATH, KEY_ID, APP_KEY, BUCKET_NAME, BUCKET_ENDPOINT_URL
 from storage import determine_file_info, build_storage_path
 from security import generate_csrf_token, validate_csrf_token
-from submit import to_int_or_none, to_float_or_none
+from submit import to_int_or_none, to_float_or_none, parse_role_links, insert_dataset_links
 from bulk_import import run_bulk_import
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
@@ -102,7 +102,8 @@ def dashboard():
     cur.execute(
         "SELECT m.model_id, m.name, m.version, m.creator_org, m.status, m.date_added, m.model_key, "
         "       m.code_url, m.model_url, m.admin_notes, l.name AS license_name, "
-        "       (SELECT COUNT(*) FROM model_files mf WHERE mf.model_id = m.model_id) AS file_count "
+        "       (SELECT COUNT(*) FROM model_files mf WHERE mf.model_id = m.model_id) AS file_count, "
+        "       (SELECT COUNT(*) FROM scrape_flags f WHERE f.model_id = m.model_id AND f.resolved_at IS NULL) AS open_flag_count "
         "FROM models m LEFT JOIN licenses l ON m.license_id = l.license_id "
         "ORDER BY CASE m.status WHEN 'pending' THEN 0 ELSE 1 END, m.date_added DESC"
     )
@@ -339,8 +340,6 @@ def delete_file(model_id, file_id):
 # (modalities, paper, datasets, outputs/metrics, provenance) in one form.
 # ============================================================================
 
-DATASET_ROLE_VALUES = {'train', 'validation', 'test', 'pretrain'}
-
 # Field-name regexes for the flat form keys the edit page posts. Two shapes
 # of dataset/output blocks exist - ones the model already has (identified by
 # their real DB id) and new ones added client-side via JS (identified by a
@@ -352,6 +351,7 @@ NEW_METRIC_ON_EXISTING_OUTPUT_RE = re.compile(r'^output-(\d+)-newmetric-(\d+)-(\
 EXISTING_OUTPUT_FIELD_RE = re.compile(r'^output-(\d+)-(\w+)$')
 NEW_OUTPUT_METRIC_FIELD_RE = re.compile(r'^newoutput-(\d+)-metric-(\d+)-(\w+)$')
 NEW_OUTPUT_FIELD_RE = re.compile(r'^newoutput-(\d+)-(\w+)$')
+SCRAPE_FLAG_FIELD_RE = re.compile(r'^flag-(\d+)-(\w+)$')
 
 
 def load_edit_taxonomy(cur):
@@ -414,7 +414,7 @@ def parse_linked_dataset_edits(form):
         edits.append({
             'dataset_id': did,
             'remove': form.get(prefix + 'remove') == 'on',
-            'roles': [r for r in form.getlist(prefix + 'roles') if r in DATASET_ROLE_VALUES],
+            'links': parse_role_links(form, prefix),
             'name': form.get(prefix + 'name', '').strip(),
             'source_url': form.get(prefix + 'source_url', '').strip() or None,
             'modality_id': to_int_or_none(form.get(prefix + 'modality_id')),
@@ -442,9 +442,10 @@ def parse_new_dataset_links(form):
     links = []
     for i in sorted(indices):
         dataset_id_raw = form.get(f'dataset-{i}-dataset_id', '').strip()
-        roles = [r for r in form.getlist(f'dataset-{i}-roles') if r in DATASET_ROLE_VALUES]
+        role_links = parse_role_links(form, f'dataset-{i}-')
 
-        if not dataset_id_raw:
+        # model_datasets.role is NOT NULL, so a dataset with no role ticked can't be linked
+        if not dataset_id_raw or not role_links:
             continue
 
         if dataset_id_raw == 'other':
@@ -453,7 +454,7 @@ def parse_new_dataset_links(form):
                 continue
             links.append({
                 'is_new': True,
-                'roles': roles,
+                'links': role_links,
                 'new_name': new_name,
                 'new_source_url': form.get(f'dataset-{i}-new_source_url', '').strip() or None,
                 'new_modality_id': to_int_or_none(form.get(f'dataset-{i}-new_modality_id')),
@@ -465,7 +466,7 @@ def parse_new_dataset_links(form):
         else:
             dataset_id = to_int_or_none(dataset_id_raw)
             if dataset_id is not None:
-                links.append({'is_new': False, 'roles': roles, 'dataset_id': dataset_id})
+                links.append({'is_new': False, 'links': role_links, 'dataset_id': dataset_id})
 
     return links
 
@@ -592,13 +593,10 @@ def _apply_dataset_edits(cur, model_id, form):
                  edit['demographics_completeness'], edit['notes'], edit['status'], did)
             )
 
-        # Reset this model's roles for the dataset rather than diffing them.
+        # Reset this model's links to the dataset rather than diffing them
+        # (unticking every role therefore unlinks it too).
         cur.execute('DELETE FROM model_datasets WHERE model_id = ? AND dataset_id = ?', (model_id, did))
-        for role in (edit['roles'] or [None]):
-            cur.execute(
-                'INSERT INTO model_datasets (model_id, dataset_id, role) VALUES (?, ?, ?)',
-                (model_id, did, role)
-            )
+        insert_dataset_links(cur, model_id, did, edit['links'])
 
     for link in parse_new_dataset_links(form):
         if link['is_new']:
@@ -615,11 +613,7 @@ def _apply_dataset_edits(cur, model_id, form):
         # In case the admin re-picked a dataset that's already linked, reset
         # rather than duplicate its role rows.
         cur.execute('DELETE FROM model_datasets WHERE model_id = ? AND dataset_id = ?', (model_id, dataset_id))
-        for role in (link['roles'] or [None]):
-            cur.execute(
-                'INSERT INTO model_datasets (model_id, dataset_id, role) VALUES (?, ?, ?)',
-                (model_id, dataset_id, role)
-            )
+        insert_dataset_links(cur, model_id, dataset_id, link['links'])
 
 
 def _apply_output_edits(cur, model_id, form):
@@ -717,11 +711,12 @@ def _apply_output_edits(cur, model_id, form):
         for metric in output['metrics']:
             cur.execute(
                 'INSERT INTO performance_metrics '
-                '(output_id, metric_type_id, evaluation_kind, value, ci_low, ci_high, eval_dataset_label, source_url) '
-                'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                '(output_id, metric_type_id, dataset_id, evaluation_kind, value, ci_low, ci_high, eval_dataset_label, source_url) '
+                'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 (
                     new_output_id,
                     to_int_or_none(metric.get('metric_type_id')),
+                    to_int_or_none(metric.get('dataset_id')),
                     metric.get('evaluation_kind') or 'unknown',
                     to_float_or_none(metric.get('value')),
                     to_float_or_none(metric.get('ci_low')),
@@ -750,6 +745,39 @@ def _apply_provenance_edits(cur, model_id, form):
             'INSERT INTO model_provenance (model_id, source_type, needs_review, source_url_verified) '
             'VALUES (?, ?, ?, ?)',
             (model_id, source_type, needs_review, source_url_verified)
+        )
+
+
+def load_scrape_flags(cur, model_id):
+    """Scrape flags relevant to this model: ones raised on the model itself
+    (incl. its links/metrics), plus dataset-level flags (model_id NULL) on any
+    dataset it's linked to. Open flags first."""
+    cur.execute(
+        'SELECT f.flag_id, f.flag_code, f.model_id, f.dataset_id, f.metric_id, f.note, '
+        '       f.created_at, f.resolved_at, f.resolution, d.name AS dataset_name '
+        'FROM scrape_flags f LEFT JOIN datasets d ON f.dataset_id = d.dataset_id '
+        'WHERE f.model_id = ? '
+        '   OR (f.model_id IS NULL AND f.dataset_id IN (SELECT dataset_id FROM model_datasets WHERE model_id = ?)) '
+        '   OR f.metric_id IN (SELECT pm.metric_id FROM performance_metrics pm '
+        '                      JOIN outputs o ON pm.output_id = o.output_id WHERE o.model_id = ?) '
+        'ORDER BY f.resolved_at IS NOT NULL, f.flag_code, f.flag_id',
+        (model_id, model_id, model_id)
+    )
+    return [dict(row) for row in cur.fetchall()]
+
+
+def _apply_flag_edits(cur, form):
+    """Resolve/reopen scrape flags shown on the edit page. Each rendered flag
+    posts a hidden 'flag-<id>-shown' so an unticked 'resolved' box can reopen it."""
+    flag_ids = {int(m.group(1)) for m in (SCRAPE_FLAG_FIELD_RE.match(key) for key in form) if m}
+    for flag_id in flag_ids:
+        resolved = form.get(f'flag-{flag_id}-resolved') == 'on'
+        resolution = form.get(f'flag-{flag_id}-resolution', '').strip() or None
+        cur.execute(
+            'UPDATE scrape_flags SET resolution = ?, '
+            "       resolved_at = CASE WHEN ? THEN COALESCE(resolved_at, datetime('now')) ELSE NULL END "
+            'WHERE flag_id = ?',
+            (resolution, resolved, flag_id)
         )
 
 
@@ -802,6 +830,7 @@ def _apply_model_edits(cur, model_id, form):
     _apply_dataset_edits(cur, model_id, form)
     _apply_output_edits(cur, model_id, form)
     _apply_provenance_edits(cur, model_id, form)
+    _apply_flag_edits(cur, form)
 
 
 @admin_bp.route('/models/<int:model_id>/edit', methods=['GET'])
@@ -822,6 +851,12 @@ def edit_model(model_id):
 
     provenance = cur.execute('SELECT * FROM model_provenance WHERE model_id = ?', (model_id,)).fetchone()
 
+    scrape_flags = load_scrape_flags(cur, model_id)
+    open_flag_counts_by_dataset = {}
+    for flag in scrape_flags:
+        if flag['dataset_id'] and not flag['resolved_at']:
+            open_flag_counts_by_dataset[flag['dataset_id']] = open_flag_counts_by_dataset.get(flag['dataset_id'], 0) + 1
+
     # For the sidebar's prev/next buttons - lets an admin step through every
     # model in id order without going back to the dashboard each time.
     prev_row = cur.execute('SELECT MAX(model_id) AS id FROM models WHERE model_id < ?', (model_id,)).fetchone()
@@ -841,6 +876,9 @@ def edit_model(model_id):
         outputs=detail['outputs'],
         files=detail['files'],
         provenance=provenance,
+        scrape_flags=scrape_flags,
+        open_flag_count=sum(1 for f in scrape_flags if not f['resolved_at']),
+        open_flag_counts_by_dataset=open_flag_counts_by_dataset,
         input_modality_ids=input_modality_ids,
         output_modality_ids=output_modality_ids,
         prev_model_id=prev_model_id,

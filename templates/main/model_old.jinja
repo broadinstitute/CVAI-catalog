@@ -1,0 +1,292 @@
+{% extends "layout.jinja" %}
+
+{% block extrahead %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/model.css') }}">
+{% endblock %}
+
+{% block extranav %}
+    <a class="back-to-catalog-link" href="{{ url_for('serve_catalog') }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}">
+            <div class="back-to-catalog-arrow-container">
+                <span class="material-symbols-outlined">arrow_back</span>
+            </div>
+            Return to Catalog
+    </a>
+{% endblock %}
+
+{% macro spec_row(icon, label, value) %}
+    {% if value %}
+        <div class="spec-row">
+            <span class="material-symbols-outlined spec-icon">{{ icon }}</span>
+            <div class="spec-text">
+                <p class="spec-label">{{ label }}</p>
+                <p class="spec-value">{{ value }}</p>
+            </div>
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="content model-page">
+
+    <div class="model-header">
+        <div class="model-header-main">
+            <div class="model-title-row">
+                <h1 class="model-title">{{ model.name }}</h1>
+                {% if model.version %}<span class="version-badge">{{ model.version }}</span>{% endif %}
+            </div>
+
+            {% if model.creator_org %}
+                <p class="model-org">
+                    {{ model.creator_org }}
+                    {# {%- if model.family_name and model.family_name != model.name %} &CenterDot; {{ model.family_name }} family{% endif -%} #}
+                    {# {%- if model.num_parameters %} &CenterDot; {{ '{:,}'.format(model.num_parameters) }} parameters{% endif -%} #}
+                </p>
+            {% endif %}
+
+            {% if tags %}
+                <div class="model-tags">
+                    {% for tag in tags %}
+                        <div class="tag-container">
+                            <a class="model-tag" href="{{ tag.url }}" style="background-color: color-mix(in srgb, {{ tag.color }} 25%, var(--light-gray-1)); border-color: color-mix(in srgb, {{ tag.color }} 90%, white);">{{ tag.name }}</a>
+                            <div class="model-tag-hover-indicator"><p>Filter catalog by {{ tag.category }}:<br><b style="font-weight: 600;">{{ tag.group_name }}</b></p></div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            
+        </div>
+
+        <div class="model-actions">
+            {# 
+                ORDER TO SERVE BUTTONS:
+                    - ideally, we host model file and link to code
+                    - if model file was too big, we link to model file source and code
+                    - if model weights can't be found/not public, link to code source
+                        and paper, and have a note saying it's not public
+                    - if weights and code not public, link to paper with note
+             #}
+
+            {% if files %} {# always takes priority #}
+                <a class="download-button" type="button" href="{{ files[0].download_link }}" download>
+                    <span class="material-symbols-outlined">download</span>
+                    Download model
+                </a>
+            {% endif %}
+
+            {% if model.model_url and model.model_url != model.code_url %} {# second, if exists and is a different link #}
+                <a class="{{ 'download-button' if not files else 'model-file-button'}}" href="{{ model.model_url }}" target="_blank" rel="noopener noreferrer">
+                    <div class="icon-container"><span class="material-symbols-outlined">file_copy</span></div>
+                    View model files
+                </a>
+            {% endif %}
+
+            {% if model.code_url %} {# last, is  #}
+                <a class="{{ 'download-button' if (model.model_url == model.code_url or not model.model_url) and not files else 'source-button'}}" href="{{ model.code_url }}" target="_blank" rel="noopener noreferrer">
+                    <span class="material-symbols-outlined">code</span>
+                    View code{{ ' & weights' if model.model_url == model.code_url and model.model_url else ''}}
+                    {# <span class="material-symbols-outlined external-arrow">open_in_new</span> #}
+                </a>
+                
+
+            {% endif %}
+            
+            {# {{ model.model_url }} #}
+            {% if not model.model_url and not files and model.code_url %}
+                <p class="files-note">Model weights not public. Contact creators for more information.</p>
+            {% endif %}
+
+            {% if not model.model_url and not files and not model.code_url %}
+                <a class="download-button" href="{{ paper.url }}" target="_blank" rel="noopener noreferrer">
+                    <span class="material-symbols-outlined">description</span>
+                    View paper
+                    {# <span class="material-symbols-outlined external-arrow">open_in_new</span> #}
+                </a>
+                <p class="files-note">Training code and model weights not public. Contact creators for more information.</p>
+            {% endif %}
+            {# {% if files %}
+                <p class="files-note">
+                    {{ files|length }} file{{ 's' if files|length != 1 else '' }} available
+                    {%- set formats = files | map(attribute='file_format') | select | unique | list -%}
+                    {%- if formats %} &CenterDot; .{{ formats | join(', .') }}{% endif -%}
+                </p>
+            {% endif %} #}
+        </div>
+    </div>
+
+    {% if model.description %}
+        <p class="model-full-description">{{ model.description }}</p>
+    {% endif %}
+
+    <div class="model-grid">
+
+        {# model specs #}
+        <section class="info-card {{ 'wide' if not (model.license_name and model.model_url) else ''}}">
+            <h2 class="info-card-title"><span class="material-symbols-outlined">memory</span> Specifications</h2>
+            <div class="spec-list">
+                {{ spec_row('category', 'Architecture', model.architecture_name) }}
+                {% if model.architecture_detail %}
+                    <p class="spec-detail">{{ model.architecture_detail }}</p>
+                {% endif %}
+                {{ spec_row('code', 'Framework', model.framework_name) }}
+                {% if model.num_parameters %}
+                    {{ spec_row('monitoring', 'Parameters', '{:,}'.format(model.num_parameters)) }}
+                    {% if model.param_count_note %}<p class="spec-detail">{{ model.param_count_note }}</p>{% endif %}
+                {% endif %}
+                {{ spec_row('calendar_month', 'Added to catalog', model.date_added) }}
+            </div>
+        </section>
+
+        {# license #}
+        {% if model.license_name and model.model_url %}
+            <section class="info-card">
+                <h2 class="info-card-title"><span class="material-symbols-outlined">gavel</span> License</h2>
+                <div class="license-block">
+                        <p class="license-name">
+                            {% if model.license_url %}
+                                <a href="{{ model.license_url }}" target="_blank" rel="noopener noreferrer">{{ model.license_name }} <span class="material-symbols-outlined external-arrow">open_in_new</span></a>
+                            {% else %}
+                                {{ model.license_name }}
+                            {% endif %}
+                        </p>
+                        {# {% if model.license_spdx %}<p class="license-spdx">SPDX: {{ model.license_spdx }}</p>{% endif %} #}
+                        {# {% if model.license_summary %}<p class="license-summary">{{ model.license_summary }}</p>{% endif %} #}
+                        <div class="license-badges">
+                            {% if model.license_open is not none %}
+                            <span class="license-badge {{ 'yes' if model.license_open else 'no' }}">
+                                <span class="material-symbols-outlined">{{ 'check_small' if model.license_open else 'close_small' }}</span>
+                                {{ 'Open source' if model.license_open else 'Not open source' }}
+                            </span>
+                            {% endif %}
+                            {% if model.license_commercial is not none %}
+                            <span class="license-badge {{ 'yes' if model.license_commercial else 'no' }}">
+                                <span class="material-symbols-outlined">{{ 'check_small' if model.license_commercial else 'close_small' }}</span>
+                                {{ 'Commercial use OK' if model.license_commercial else 'No commercial use' }}
+                            </span>
+                            {% endif %}
+                            {% if model.license_modification is not none %}
+                                <span class="license-badge {{ 'yes' if model.license_modification else 'no' }}">
+                                    <span class="material-symbols-outlined">{{ 'check_small' if model.license_modification else 'close_small' }}</span>
+                                    {{ 'Modifications allowed' if model.license_modification else 'No modifications allowed' }}
+                                </span>
+                            {% endif %}
+                            {% if model.license_attribution is not none %}
+                                <span class="license-badge">
+                                    {# <span class="material-symbols-outlined">{{ 'check_small' if model.license_attribution else 'close_small' }}</span> #}
+                                    {{ 'Attribution required' if model.license_attribution else 'No attribution required' }}
+                                </span>
+                            {% endif %}
+                            {% if model.license_share_alike is not none %}
+                                <span class="license-badge">
+                                    {# <span class="material-symbols-outlined">{{ 'check_small' if model.license_share_alike else 'close_small' }}</span> #}
+                                    {{ 'Share-alike required' if model.license_share_alike else 'No share-alike requirement' }}
+                                </span>
+                            {% endif %}
+                        </div>
+                        <p class="license-summary">
+                            <b style="font-weight: 650;">License for model weights only.</b> Associated code may be licensed seperately, check code source for specific terms. 
+                            {# Refer to creator for how to cite this model. #}
+                        </p>                        
+                </div>
+            </section>
+        {% endif %}
+
+        {# paper #}
+        {% if paper %}
+            <section class="info-card wide">
+                <h2 class="info-card-title"><span class="material-symbols-outlined">description</span> Publication</h2>
+                <div class="paper-block">
+                    <p class="paper-title">
+                        {% if paper.url %}
+                            <a href="{{ paper.url }}" target="_blank" rel="noopener noreferrer">{{ paper.title }} <span class="material-symbols-outlined external-arrow">open_in_new</span></a>
+                        {% else %}
+                            {{ paper.title }}
+                        {% endif %}
+                    </p>
+                    {% if paper.authors %}<p class="paper-authors">{{ paper.authors }}</p>{% endif %}
+                    <p class="paper-meta">
+                        {%- if paper.venue %}{{ paper.venue }}{% endif -%}
+                        {%- if paper.year %}{%- if paper.venue %} &CenterDot; {% endif -%}{{ paper.year }}{% endif -%}
+                        {%- if paper.relationship %} &CenterDot; {{ paper.relationship }} paper{% endif -%}
+                    </p>
+                    {% if paper.doi %}<p class="paper-doi">DOI: <a href="https://doi.org/{{ paper.doi }}" target="_blank" rel="noopener noreferrer">{{ paper.doi }}</a></p>{% endif %}
+                </div>
+            </section>
+        {% endif %}
+
+        {# datasets #}
+        {% if datasets %}
+            <section class="info-card wide">
+                <h2 class="info-card-title"><span class="material-symbols-outlined">database</span> Training &amp; evaluation data</h2>
+                <div class="dataset-list">
+                    {% for ds in datasets %}
+                        <div class="dataset-item">
+                            <div class="dataset-header">
+                                <p class="dataset-name">
+                                    {% if ds.source_url %}
+                                        <a href="{{ ds.source_url }}" target="_blank" rel="noopener noreferrer">{{ ds.name }} <span class="material-symbols-outlined external-arrow">open_in_new</span></a>
+                                    {% else %}
+                                        {{ ds.name }}
+                                    {% endif %}
+                                </p>
+                                <div class="dataset-roles">
+                                    {% for role in ds.roles %}<span class="role-badge role-{{ role }}">{{ role }}</span>{% endfor %}
+                                </div>
+                            </div>
+                            <p class="dataset-meta">
+                                {%- if ds.n_subjects %}<span class="material-symbols-outlined">public</span> {{ '{:,}'.format(ds.n_subjects) }} subjects{% endif -%}
+                                {%- if ds.country %}{%- if ds.n_subjects %} &CenterDot; {% endif -%}{{ ds.country }}{% endif -%}
+                                {%- if ds.collection_period %} &CenterDot; {{ ds.collection_period }}{% endif -%}
+                            </p>
+                            {% if ds.demographics_summary %}
+                                <p class="dataset-demo">{{ ds.demographics_summary }}</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% elif model.training_datasets_raw %}
+            <section class="info-card wide">
+                <h2 class="info-card-title"><span class="material-symbols-outlined">database</span> Training &amp; evaluation data</h2>
+                <p class="dataset-demo">{{ model.training_datasets_raw }}</p>
+            </section>
+        {% endif %}
+
+        {# outputs / performance #}
+        {% if outputs %}
+            <section class="info-card wide">
+                <h2 class="info-card-title"><span class="material-symbols-outlined">science</span> Capabilities &amp; performance</h2>
+                <div class="output-list">
+                    {% for output in outputs %}
+                        <div class="output-item">
+                            <div class="output-header">
+                            {# {{ output.description }}
+                            {{ output.task }} #}
+                                <p class="output-name">
+                                    {{ output.description or output.task or 'Output' }}
+                                </p>
+                                <div class="output-badges">
+                                    {% if output.task and output.description %}<span class="output-badge">{{ output.task }}</span>{% endif %}
+                                    {% if output.target and 'other' not in output.target.lower() %}<span class="output-badge target">{{ output.target }}</span>{% endif %}
+                                </div>
+                            </div>
+                            {% if output.metrics %}
+                                <div class="metric-row">
+                                    {% for m in output.metrics %}
+                                        <div class="metric-chip">
+                                            <span class="metric-value">{{ m.value }}{% if m.ci_low is not none and m.ci_high is not none %} <span class="metric-ci">({{ m.ci_low }}–{{ m.ci_high }})</span>{% endif %}</span>
+                                            <span class="metric-name">{{ m.metric }}</span>
+                                            {% if m.eval_dataset_label %}<span class="metric-eval">{{ m.eval_dataset_label }}{% if m.evaluation_kind and m.evaluation_kind != 'unknown' %} &middot; {{ m.evaluation_kind }}{% endif %}</span>{% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

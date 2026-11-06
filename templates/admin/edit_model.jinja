@@ -1,4 +1,5 @@
 {% extends "layout.jinja" %}
+{% from "partials/dataset_roles.jinja" import dataset_role_rows %}
 
 {% block extrahead %}
     <link rel="stylesheet" href="{{ versioned_static('css/submit.css') }}">
@@ -117,6 +118,45 @@
                 <textarea name="admin_notes" rows="4">{{ model.admin_notes or '' }}</textarea>
             </label>
         </section>
+
+        {% if scrape_flags %}
+            <section class="form-card" id="scrape-flags">
+                <h2 class="form-card-title">
+                    <span class="material-symbols-outlined">report</span> Scrape flags
+                    <span class="dataset-flag-badge">{{ open_flag_count }} open</span>
+                </h2>
+                {{ info_box("Issues raised while scraping this model or its datasets. Tick <b>Resolved</b> once you've checked/fixed it (and say what you did); untick to reopen. Dataset-level flags also show up on other models using the same dataset.") }}
+                {% set linked_dataset_ids = datasets | map(attribute='dataset_id') | list %}
+                <div class="scrape-flag-list">
+                    {% for flag in scrape_flags %}
+                        <div class="scrape-flag {{ 'is-resolved' if flag.resolved_at }}">
+                            <input type="hidden" name="flag-{{ flag.flag_id }}-shown" value="1">
+                            <div class="scrape-flag-header">
+                                <span class="scrape-flag-code">{{ flag.flag_code }}</span>
+                                {% if flag.dataset_id %}
+                                    {% if flag.dataset_id in linked_dataset_ids %}
+                                        <a class="scrape-flag-scope" href="#linked-dataset-{{ flag.dataset_id }}">{{ flag.dataset_name or 'Dataset #' ~ flag.dataset_id }}</a>
+                                    {% else %}
+                                        <span class="scrape-flag-scope">{{ flag.dataset_name or 'Dataset #' ~ flag.dataset_id }}</span>
+                                    {% endif %}
+                                    {% if not flag.model_id %}<span class="scrape-flag-meta">dataset-level</span>{% endif %}
+                                {% endif %}
+                                {% if flag.metric_id %}<span class="scrape-flag-meta">metric #{{ flag.metric_id }}</span>{% endif %}
+                                <span class="scrape-flag-meta">#{{ flag.flag_id }} &middot; {{ flag.created_at }}{% if flag.resolved_at %} &middot; resolved {{ flag.resolved_at }}{% endif %}</span>
+                            </div>
+                            <p class="scrape-flag-note">{{ flag.note }}</p>
+                            <div class="scrape-flag-resolve">
+                                <label class="checkbox-row" style="margin: 0;">
+                                    <input type="checkbox" name="flag-{{ flag.flag_id }}-resolved" {{ 'checked' if flag.resolved_at }}>
+                                    <span>Resolved</span>
+                                </label>
+                                <input type="text" name="flag-{{ flag.flag_id }}-resolution" value="{{ flag.resolution or '' }}" placeholder="Resolution (what was checked / changed)">
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
 
         <section class="form-card">
             <h2 class="form-card-title"><span class="material-symbols-outlined">description</span> Basic info</h2>
@@ -283,13 +323,18 @@
 
         <section class="form-card">
             <h2 class="form-card-title"><span class="material-symbols-outlined">database</span> Training &amp; evaluation data</h2>
-            {{ info_box("Editing a dataset's fields here changes that dataset record everywhere it's used, not just for this model. \"Unlink\" only removes this model's association - it doesn't delete the dataset.") }}
+            {{ info_box("Dataset fields (name, total subjects, country...) are shared - editing them changes that dataset everywhere it's used. The <b>Used for</b> rows are specific to this model: subjects used and test setting live on the link, not the dataset. Unticking every role, or \"Unlink\", only removes this model's association - it doesn't delete the dataset.") }}
 
             <div class="existing-datasets-container" style="display: flex; flex-direction: column; gap: 14px;">
                 {% for ds in datasets %}
-                    <div class="existing-dataset-block dataset-block" data-linked-dataset="{{ ds.dataset_id }}">
+                    <div class="existing-dataset-block dataset-block" id="linked-dataset-{{ ds.dataset_id }}" data-linked-dataset="{{ ds.dataset_id }}">
                         <div class="dataset-block-header">
-                            <h3>{{ ds.name }} <span class="id-badge">dataset #{{ ds.dataset_id }}</span></h3>
+                            <h3>
+                                {{ ds.name }} <span class="id-badge">dataset #{{ ds.dataset_id }}</span>
+                                {% if open_flag_counts_by_dataset.get(ds.dataset_id) %}
+                                    <a class="dataset-flag-badge" href="#scrape-flags"><span class="material-symbols-outlined">flag</span> {{ open_flag_counts_by_dataset[ds.dataset_id] }} open flag{{ 's' if open_flag_counts_by_dataset[ds.dataset_id] != 1 }}</a>
+                                {% endif %}
+                            </h3>
                             <label class="checkbox-row danger-checkbox-row mark-remove-checkbox" style="margin: 0;">
                                 <input type="checkbox" name="linked-{{ ds.dataset_id }}-remove">
                                 <span>Unlink from this model</span>
@@ -314,7 +359,7 @@
                         </label>
                         <div class="field-grid">
                             <label class="field">
-                                <span class="field-label">Subject count</span>
+                                <span class="field-label">Total subjects in dataset</span>
                                 <input type="number" name="linked-{{ ds.dataset_id }}-n_subjects" value="{{ ds.n_subjects or '' }}">
                             </label>
                             <label class="field">
@@ -355,12 +400,8 @@
                         </label>
 
                         <div class="field" style="margin-top: 14px; margin-bottom: 0;">
-                            <span class="field-label">Used for</span>
-                            <div class="checkbox-grid roles-grid">
-                                {% for role in ['train', 'validation', 'test', 'pretrain'] %}
-                                    <label class="checkbox-row"><input type="checkbox" name="linked-{{ ds.dataset_id }}-roles" value="{{ role }}" {{ 'checked' if role in ds.roles }}><span>{{ role }}</span></label>
-                                {% endfor %}
-                            </div>
+                            <span class="field-label">Used for (how this model used the dataset)</span>
+                            {{ dataset_role_rows('linked-' ~ ds.dataset_id ~ '-', ds.links, show_notes=True) }}
                         </div>
                     </div>
                 {% endfor %}
@@ -461,9 +502,14 @@
                                         </td>
                                         <td><input type="text" name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-eval_dataset_label" value="{{ m.eval_dataset_label or '' }}" style="font-size: 12.5px; padding: 5px 6px;"></td>
                                         <td>
-                                            <select name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-dataset_id">
+                                            <select name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-dataset_id" class="eval-dataset-select">
                                                 <option value="">— None —</option>
-                                                {% for d in all_datasets %}<option value="{{ d.id }}" {{ 'selected' if m.eval_dataset_id == d.id }}>{{ d.name }}</option>{% endfor %}
+                                                {% for d in datasets %}<option value="{{ d.dataset_id }}" {{ 'selected' if m.eval_dataset_id == d.dataset_id }}>{{ d.name }}</option>{% endfor %}
+                                                {# keep a metric's existing dataset selectable even if it isn't linked, so saving doesn't silently clear it #}
+                                                {% if m.eval_dataset_id and m.eval_dataset_id not in datasets | map(attribute='dataset_id') %}
+                                                    {% set unlinked = all_datasets | selectattr('id', 'equalto', m.eval_dataset_id) | first %}
+                                                    <option value="{{ m.eval_dataset_id }}" selected>{{ unlinked.name if unlinked else 'Dataset #' ~ m.eval_dataset_id }} (not linked)</option>
+                                                {% endif %}
                                             </select>
                                         </td>
                                         <td class="center-cell"><input type="checkbox" name="output-{{ output.output_id }}-metric-{{ m.metric_id }}-remove" class="mark-remove-checkbox" title="Delete this metric" style="min-width: unset; margin: 0;"></td>
@@ -542,9 +588,9 @@
         </td>
         <td><input type="text" name="__PREFIX__-__METRIC_INDEX__-eval_dataset_label" placeholder="e.g. held-out test set" style="font-size: 12.5px; padding: 5px 6px;"></td>
         <td>
-            <select name="__PREFIX__-__METRIC_INDEX__-dataset_id">
+            <select name="__PREFIX__-__METRIC_INDEX__-dataset_id" class="eval-dataset-select">
                 <option value="">— None —</option>
-                {% for d in all_datasets %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                {% for d in datasets %}<option value="{{ d.dataset_id }}">{{ d.name }}</option>{% endfor %}
             </select>
         </td>
         <td class="center-cell"><button type="button" class="remove-button remove-metric-button"><span class="material-symbols-outlined">close</span></button></td>
@@ -589,7 +635,7 @@
             </label>
             <div class="field-grid">
                 <label class="field">
-                    <span class="field-label">Subject count</span>
+                    <span class="field-label">Total subjects in dataset</span>
                     <input type="number" name="dataset-__DATASET_INDEX__-new_n_subjects">
                 </label>
                 <label class="field">
@@ -608,13 +654,8 @@
         </div>
 
         <div class="field">
-            <span class="field-label">Used for</span>
-            <div class="checkbox-grid roles-grid">
-                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="train"><span>Train</span></label>
-                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="validation"><span>Validation</span></label>
-                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="test"><span>Test</span></label>
-                <label class="checkbox-row"><input type="checkbox" name="dataset-__DATASET_INDEX__-roles" value="pretrain"><span>Pretrain</span></label>
-            </div>
+            <span class="field-label">Used for (how this model used the dataset)</span>
+            {{ dataset_role_rows('dataset-__DATASET_INDEX__-', show_notes=True) }}
         </div>
     </div>
 </template>
