@@ -433,8 +433,8 @@ def serve_catalog():
             # 2. Apply field-level multipliers for DisMax 
             weighted_name = name_score * 1.0                  # Priority 1 (Weight 6)
             weighted_org = org_score * 0.85                   # Priority 2 (Weight 5)
-            weighted_tags = quadratic_score(tags_score) * 0.70   # Priority 3 (Weight 4)
-            weighted_desc = quadratic_score(desc_score) * 0.50   # Priority 4 (Weight 3)
+            weighted_tags = quadratic_score(tags_score) * 0.75   # Priority 3 (Weight 4)
+            weighted_desc = quadratic_score(desc_score) * 0.60   # Priority 4 (Weight 3)
 
             weighted_model_id_score = quadratic_score(model_id_score) * 0.95
 
@@ -442,7 +442,7 @@ def serve_catalog():
             best_score = max(weighted_name, weighted_org, weighted_tags, weighted_desc, weighted_model_id_score)
 
             # 4. Tie-Breaker: Add a 10% bonus from the remaining fields
-            total_score = best_score * 0.9 + ((weighted_name + weighted_org + weighted_tags + weighted_desc - best_score) * 0.2)
+            total_score = best_score + ((weighted_name + weighted_org + weighted_tags + weighted_desc - best_score) * 0.2)
 
             # force exact model id matches to show first
             if str(search_term.lstrip('0')) == str(model['model_id']):
