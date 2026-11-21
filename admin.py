@@ -786,6 +786,7 @@ def _apply_model_edits(cur, model_id, form):
     version = form.get('version', '').strip() or None
     creator_org = form.get('creator_org', '').strip() or None
     description = form.get('description', '').strip() or None
+    short_description = form.get('short_description', '').strip() or None
     code_url = form.get('code_url', '').strip() or None
     model_url = form.get('model_url', '').strip() or None
     license_id = to_int_or_none(form.get('license_id'))
@@ -800,13 +801,13 @@ def _apply_model_edits(cur, model_id, form):
     admin_notes = form.get('admin_notes', '').strip() or None
 
     cur.execute(
-        'UPDATE models SET name = ?, version = ?, creator_org = ?, description = ?, '
+        'UPDATE models SET name = ?, version = ?, creator_org = ?, description = ?, short_description = ?, '
         '       code_url = ?, model_url = ?, license_id = ?, architecture_id = ?, '
         '       architecture_detail = ?, framework_id = ?, num_parameters = ?, '
         '       param_count_note = ?, model_key = ?, training_datasets_raw = ?, '
         '       status = ?, admin_notes = ? '
         'WHERE model_id = ?',
-        (name, version, creator_org, description, code_url, model_url, license_id,
+        (name, version, creator_org, description, short_description, code_url, model_url, license_id,
          architecture_id, architecture_detail, framework_id, num_parameters,
          param_count_note, model_key, training_datasets_raw, status, admin_notes,
          model_id)

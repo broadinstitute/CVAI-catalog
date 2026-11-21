@@ -354,7 +354,7 @@ def serve_catalog():
     model_subject_sums = {} # dict mapping a model id to its subject sum
 
     model_ids = [model['model_id'] for model in models]
-    model_eval_levels = get_model_eval_levels(con, model_ids) if validation == 2 else {}
+    model_eval_levels = get_model_eval_levels(con, model_ids) # 'external' | 'temporal' | 'internal' | 'unclassified' | 'none'
     subject_sums = get_model_subject_sums(con, model_ids) # link-level counts, not dataset totals
 
     for model in models:
@@ -394,13 +394,13 @@ def serve_catalog():
         models_searched_for = []
         for model in models:
             # 1. Calculate the raw scores (0 to 100) using token sets
-            name_score = fuzz.partial_token_set_ratio(search_term, model['name'], processor=utils.default_process)
-            org_score = fuzz.partial_token_set_ratio(search_term, model['creator_org'], processor=utils.default_process)
-            desc_score = fuzz.partial_token_set_ratio(search_term, model['description'], processor=utils.default_process)
+            name_score = fuzz.token_set_ratio(search_term, model['name'], processor=utils.default_process)
+            org_score = fuzz.token_set_ratio(search_term, model['creator_org'], processor=utils.default_process)
+            desc_score = fuzz.token_set_ratio(search_term, model['description'], processor=utils.default_process)
 
             # Tags are combined into a single space-separated string and scored
             tags_string = ' '.join(tag['name'] for tag in model_tags.get(model['model_id'], []))
-            tags_score = fuzz.token_set_ratio(search_term, tags_string, processor=utils.default_process) if tags_string else 0
+            tags_score = fuzz.partial_token_set_ratio(search_term, tags_string, processor=utils.default_process) if tags_string else 0
 
             model_id_score = fuzz.ratio(str(search_term.lstrip('0')), str(model['model_id']), processor=utils.default_process)
 
@@ -416,26 +416,28 @@ def serve_catalog():
             best_score = max(weighted_name, weighted_org, weighted_tags, weighted_desc, weighted_model_id_score)
 
             # 4. Tie-Breaker: Add a 10% bonus from the remaining fields
-            total_score = best_score + ((weighted_name + weighted_org + weighted_tags + weighted_desc - best_score) * 0.1)
+            total_score = best_score * 0.9 + ((weighted_name + weighted_org + weighted_tags + weighted_desc - best_score) * 0.2)
 
             # force exact model id matches to show first
             if str(search_term.lstrip('0')) == str(model['model_id']):
                 total_score = 2000
 
 
-            # if weighted_model_id_score > 75:
-            #     print(f'\n>>>  model: {model["name"]}  final score: {total_score:.2f}')
-            #     print(f'   >  name: {model["name"]}  | raw: {name_score} | weighted: {weighted_name:.2f}')
-            #     print(f'   >  org: {model["creator_org"]}  | raw: {org_score} | weighted: {weighted_org:.2f}')
-            #     print(f'   >  tags: {tags_string}  | raw: {tags_score} | weighted: {weighted_tags:.2f}')
-            #     print(f'   >  desc: {model["description"][:50]}... | raw: {desc_score} | weighted: {weighted_desc:.2f}\n')
-            #     print(f'   >  id: {model["model_id"]} | raw: {model_id_score} | weighted: {weighted_model_id_score:.2f}\n')
+            if model['name'] in ['ECG2AF', "Multilabel CNN for Atrial Fibrosis Assessment (CemrgApp)"]:
+                print(f'\n>>>  model: {model["name"]}  final score: {total_score:.2f}')
+                print(f'   >  name: {model["name"]}  | raw: {name_score} | weighted: {weighted_name:.2f}')
+                print(f'   >  org: {model["creator_org"]}  | raw: {org_score} | weighted: {weighted_org:.2f}')
+                print(f'   >  tags: {tags_string}  | raw: {tags_score} | weighted: {weighted_tags:.2f}')
+                print(f'   >  desc: {model["description"][:50]}... | raw: {desc_score} | weighted: {weighted_desc:.2f}\n')
+                print(f'   >  id: {model["model_id"]} | raw: {model_id_score} | weighted: {weighted_model_id_score:.2f}\n')
 
             if total_score > 75:
                 models_searched_for.append({
                     'model': model,
                     'score': total_score
                 })
+            # if model['name'] == 'ECG2AF':
+            #     print(total_score)
 
         models_searched_for.sort(key=lambda x: x['score'], reverse=True)
         models = [result['model'] for result in models_searched_for]
@@ -474,6 +476,7 @@ def serve_catalog():
         model_tags=model_tags,
         model_paper_years=model_paper_years,
         model_subject_sums=model_subject_sums,
+        model_eval_levels=model_eval_levels,
         db_version=get_db_version(con)
     )
 

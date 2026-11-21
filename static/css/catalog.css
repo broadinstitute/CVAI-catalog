@@ -368,12 +368,12 @@ form.filters {
 
     /* cursor: pointer; */
 
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.027);
+    /* box-shadow: 0 0 10px rgba(0, 0, 0, 0.027); */
     transition: box-shadow .2s;
 }
-.model-card:hover {
+/* .model-card:hover {
     box-shadow: 0 0 16px rgba(0, 0, 0, 0.065);
-}
+} */
 
 .model-header {
     display: flex;
@@ -390,6 +390,7 @@ form.filters {
     display: flex;
     flex-direction: column;
     margin-left: 6px;
+    gap: 6px;
     color: var(--accent-color)
 }
 .model-icon-container {

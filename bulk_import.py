@@ -454,6 +454,7 @@ def build_model_plan(cur, raw, index):
         'version': (raw.get('version') or '').strip() or None,
         'creator_org': creator_org,
         'description': raw.get('description') or None,
+        'short_description': raw.get('short_description') or None,
         'description_raw': raw.get('description_raw') or None,
         'code_url': raw.get('code_url') or None,
         'model_url': raw.get('model_url') or None,
@@ -483,12 +484,12 @@ def insert_model(cur, plan):
 
     cur.execute(
         'INSERT INTO models '
-        '(name, version, creator_org, description, description_raw, code_url, model_url, '
+        '(name, version, creator_org, description, short_description, description_raw, code_url, model_url, '
         ' license_id, architecture_id, architecture_detail, framework_id, num_parameters, '
         ' param_count_note, model_key, training_datasets_raw, source_url, status, admin_notes) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         (
-            plan['name'], plan['version'], plan['creator_org'], plan['description'], plan['description_raw'],
+            plan['name'], plan['version'], plan['creator_org'], plan['description'], plan['short_description'], plan['description_raw'],
             plan['code_url'], plan['model_url'], plan['license_id'], plan['architecture_id'],
             plan['architecture_detail'], plan['framework_id'], plan['num_parameters'],
             plan['param_count_note'], model_key, plan['training_datasets_raw'], plan['source_url'],

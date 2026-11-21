@@ -236,6 +236,7 @@ def submit_model():
 
     name = form.get('name', '').strip()
     description = form.get('description', '').strip()
+    short_description = form.get('short_description', '').strip()
     creator_org = form.get('creator_org', '').strip() or None
     
     confirmed = form.get('confirm_criteria') == 'on'
@@ -253,7 +254,7 @@ def submit_model():
 
 
 
-    if not (name and description and creator_org and code_url and confirmed and paper_title and architecture_id and (((not weights_public) and admin_note) or (weights_public and model_url and license_id))):
+    if not (name and description and short_description and creator_org and code_url and confirmed and paper_title and architecture_id and (((not weights_public) and admin_note) or (weights_public and model_url and license_id))):
         abort(400, description='Please fill in all required fields and confirm the acceptance criteria.')
 
     version = form.get('version', '').strip() or None
@@ -284,7 +285,7 @@ def submit_model():
     cur = con.cursor()
 
     try:
-        _insert_submission(cur, name, version, creator_org, description, code_url, model_url,
+        _insert_submission(cur, name, version, creator_org, description, short_description, code_url, model_url,
                             license_id, architecture_id, architecture_detail, framework_id,
                             num_parameters, param_count_note, training_datasets_raw,
                             submitter_name, submitter_email, modality_ids,
@@ -301,7 +302,7 @@ def submit_model():
     return redirect(url_for('submit.submit_form', submitted=1))
 
 
-def _insert_submission(cur, name, version, creator_org, description, code_url, model_url,
+def _insert_submission(cur, name, version, creator_org, description, short_description, code_url, model_url,
                         license_id, architecture_id, architecture_detail, framework_id,
                         num_parameters, param_count_note, training_datasets_raw,
                         submitter_name, submitter_email, modality_ids,
@@ -311,11 +312,11 @@ def _insert_submission(cur, name, version, creator_org, description, code_url, m
 
     cur.execute(
         'INSERT INTO models '
-        '(name, version, creator_org, description, code_url, model_url, license_id, '
+        '(name, version, creator_org, description, short_description, code_url, model_url, license_id, '
         ' architecture_id, architecture_detail, framework_id, num_parameters, param_count_note, '
         ' model_key, training_datasets_raw, status, submitter_name, submitter_email, admin_notes) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        (name, version, creator_org, description, code_url, model_url, license_id,
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        (name, version, creator_org, description, short_description, code_url, model_url, license_id,
          architecture_id, architecture_detail, framework_id, num_parameters, param_count_note,
          model_key, training_datasets_raw, 'pending', submitter_name, submitter_email, admin_note)
     )

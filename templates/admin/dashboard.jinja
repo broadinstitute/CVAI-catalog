@@ -92,6 +92,7 @@
                     </div>
                 </div>
 
+                {% if model.short_description %}<p class="pending-description"><b>Short:</b> {{ model.short_description }}</p>{% endif %}
                 <p class="pending-description">{{ model.description }}</p>
                 {% if model.admin_notes %}<p class="pending-description">{{ model.admin_notes }}</p>{% endif %}
 

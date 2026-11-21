@@ -74,7 +74,11 @@
                 </label>
             </div>
             <label class="field">
-                <span class="field-label">Description *</span>
+                <span class="field-label">Short description * <span class="optional-tag">shown on the catalog card</span></span>
+                <textarea name="short_description" rows="2" required maxlength="500" placeholder="About two sentences: the model's pipeline (input to output) and what makes it useful or unique. No need to repeat the name, creator, license, or performance numbers."></textarea>
+            </label>
+            <label class="field">
+                <span class="field-label">Full description *</span>
                 <textarea name="description" rows="4" required placeholder="Three or four sentences describing what the model does and how it was developed/tested."></textarea>
             </label>
         </section>

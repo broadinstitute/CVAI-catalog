@@ -166,7 +166,8 @@
                 <div class="model-card" data-catalogpagelink="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}">
                     <div class="model-header">
                         <div class="model-header-text">
-                            <span class="name-version-container"><h4 class="model-name"><a href="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}" style="color: inherit;">{{ model.name }}</a></h4>{%- if model.version %}<span class="info-chip">{{ model.version }}</span>{% endif -%}</span>
+                            <span class="name-version-container"><h4 class="model-name"><a href="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}" style="color: inherit;">{{ model.name }}</a></h4></span>
+                            {# {%- if model.version %}<span class="info-chip">{{ model.version }}</span>{% endif -%} add to above line to include version #}
                             <p class="model-meta">
                                 {% if model.creator_org %}{{ model.creator_org }}
                                     {# <span class="creator-container">
@@ -203,11 +204,18 @@
                                     <div class="model-icon-hover-indicator"><p>Code & model weights private</p></div>
                                 </div>
                             {% endif %}
+                            {% if model_eval_levels[model.model_id] == 'external' %}
+                                <div class="model-icon-container">
+                                    <span class="material-symbols-outlined model-icon" style="font-size: 22px;">task_alt</span>
+                                    <div class="model-icon-hover-indicator"><p>Tested on external data</p></div>
+                                </div>
+                            
+                            {% endif %}
                         </div>
                     </div>
 
-                    {% if model.description %}
-                        <p class="model-description">{{ model.description }}</p>
+                    {% if model.short_description or model.description %}
+                        <p class="model-description">{{ model.short_description or model.description }}</p>
                     {% endif %}
                     
 

@@ -175,7 +175,11 @@
                 </label>
             </div>
             <label class="field">
-                <span class="field-label">Description</span>
+                <span class="field-label">Short description <span class="optional-tag">shown on the catalog card</span></span>
+                <textarea name="short_description" rows="3">{{ model.short_description or '' }}</textarea>
+            </label>
+            <label class="field">
+                <span class="field-label">Full description <span class="optional-tag">shown on the model page</span></span>
                 <textarea name="description" rows="6">{{ model.description or '' }}</textarea>
             </label>
             <label class="field" style="margin-bottom: 0;">
