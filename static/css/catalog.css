@@ -607,6 +607,26 @@ form.filters {
     /* transition-delay: 30ms; */
 }
 
+/* Tags past the per-category cap stay hidden until the "+N more" chip is clicked */
+.model-tags:not(.tags-expanded) .tag-overflow {
+    display: none;
+}
+.tag-more-chip {
+    display: inline-block !important;
+    font-family: inherit;
+    line-height: inherit;
+    background-color: var(--light-gray-1);
+    border-color: var(--light-gray-3);
+    color: var(--dark-gray-1);
+    cursor: pointer;
+
+    box-sizing: content-box;
+}
+.tag-more-chip:hover {
+    background-color: var(--light-gray-3);
+    color: black;
+}
+
 .model-source-link {
     font-size: 12px;
     text-decoration: underline;

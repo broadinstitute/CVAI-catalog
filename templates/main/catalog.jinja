@@ -219,13 +219,19 @@
                     {% endif %}
                     
 
+                    {% set card_tags = model_tags.get(model.model_id, []) %}
+                    {% set hidden_count = card_tags | selectattr('hidden') | list | length %}
                     <div class="model-tags">
-                        {% for tag in (model_tags.get(model.model_id, [])) %}
-                            <div class="tag-container">
+                        {% for tag in card_tags %}
+                            <div class="tag-container{% if tag.hidden %} tag-overflow{% endif %}">
                                 <a class="model-tag" href="{{ tag.url }}" style="background-color: color-mix(in srgb, {{ tag.color }} 25%, var(--light-gray-2)); border-color: {{ tag.color }};">{{ tag.name }}</a>
                                 <div class="model-tag-hover-indicator"><p>Filter by {{ tag.category }}:<br><b style="font-weight: 600;">{{ tag.group_name }}</b></p></div>
                             </div>
                         {% endfor %}
+                        {% if hidden_count %}
+                            <button type="button" class="model-tag tag-more-chip" aria-expanded="false"
+                                    data-more-label="+{{ hidden_count }} more" data-less-label="Show less">+{{ hidden_count }} more</button>
+                        {% endif %}
                     </div>
 
                     <hr class="extra-details-seperator">
@@ -259,6 +265,15 @@
     <script src="{{ url_for('static', filename='js/catalog_card_link_manager.js') }}"></script>
     <script type="text/javascript">
         document.getElementById("filters-form").reset();
+
+        // "+N more" chip: reveals a card's capped tags inline, then toggles back.
+        document.querySelectorAll('.tag-more-chip').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                const expanded = chip.closest('.model-tags').classList.toggle('tags-expanded');
+                chip.setAttribute('aria-expanded', expanded);
+                chip.textContent = expanded ? chip.dataset.lessLabel : chip.dataset.moreLabel;
+            });
+        });
     </script>
 </div>
 {% endblock %}

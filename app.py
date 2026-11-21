@@ -212,6 +212,32 @@ def quadratic_score(score):
     return (score ** 2) / 100
 
 
+# Catalog cards show at most this many tags per category; the rest sit behind a "+N more" chip.
+TAGS_PER_CATEGORY = 2
+
+def is_umbrella_tag(name):
+    # Tags that summarize a crowded category, so they're worth keeping visible when it's capped.
+    return name == 'Multimodal' or name.startswith('General Purpose')
+
+def order_and_cap_tags(tags, current_args):
+    """Reorder a card's tags within each category (tags matching an active filter
+    first, then umbrella tags, then the rest) and mark any past TAGS_PER_CATEGORY
+    as hidden. Display-only: every tag stays in the list, so nothing is lost."""
+    by_category = {}
+    for tag in tags:  # dicts keep insertion order, so categories stay in filter order
+        by_category.setdefault(tag['category'], []).append(tag)
+
+    ordered = []
+    for category_tags in by_category.values():
+        for tag in category_tags:
+            tag['active'] = str(current_args.get(tag['group_table'])) == str(tag['group_id'])
+        category_tags.sort(key=lambda tag: (not tag['active'], not is_umbrella_tag(tag['name'])))  # stable: ties keep order
+        for i, tag in enumerate(category_tags):
+            tag['hidden'] = i >= TAGS_PER_CATEGORY and not tag['active']  # filtered-for tags always show
+        ordered.extend(category_tags)
+    return ordered
+
+
 @app.route('/catalog', methods=['GET'])
 def serve_catalog():
     # print(os.environ.get('FLASK_ENV'))
@@ -454,10 +480,11 @@ def serve_catalog():
 
     # Clicking a tag should re-filter by that tag's category while keeping every other
     # currently-applied filter/search term untouched.
-    for tags in model_tags.values():
+    for model_id, tags in model_tags.items():
         for tag in tags:
             tag_args = {**current_args, tag['group_table']: tag['group_id']}
             tag['url'] = url_for('serve_catalog', **tag_args)
+        model_tags[model_id] = order_and_cap_tags(tags, current_args)
 
     return render_template(
         'main/catalog.jinja',
