@@ -641,6 +641,60 @@ def get_model_subject_sums(con, model_ids):
     return sums
 
 
+# How much each piece of recorded information is worth when ranking models by
+# data completeness. This is about how well-documented a model is in the
+# catalog, NOT how well it performs, so metric values are never looked at.
+DATA_SCORE_WEIGHTS = {
+    'subjects': 2.0,        # training/pretraining subject count recorded
+    'metrics': 2.0,         # at least one performance metric recorded
+    'metric_cis': 0.5,      # ...and at least one of them has a confidence interval
+    'license': 2.0,         # a real license (not missing / "Other" / unknown)
+    'weights': 1.5,         # model weights are reachable
+    'code': 1.0,            # code is reachable
+    'framework': 0.5,       # framework recorded
+}
+EVAL_LEVEL_SCORES = {'external': 2.0, 'temporal': 1.5, 'internal': 1.0, 'unclassified': 0.5}
+
+
+def get_model_data_scores(con, models, eval_levels, subject_sums):
+    """Map each model id to a data-completeness score (higher = more/better
+    information recorded). Takes the models' rows plus the already-computed
+    eval levels and subject sums so the catalog doesn't query them twice."""
+    if not models:
+        return {}
+
+    model_ids = [model['model_id'] for model in models]
+    placeholders = ','.join(['?'] * len(model_ids))
+
+    metric_info = {
+        row[0]: (row[1], row[2]) for row in con.execute(
+            'SELECT o.model_id, COUNT(*), SUM(pm.ci_low IS NOT NULL AND pm.ci_high IS NOT NULL) '
+            'FROM performance_metrics pm JOIN outputs o ON pm.output_id = o.output_id '
+            f'WHERE o.model_id IN ({placeholders}) GROUP BY o.model_id',
+            model_ids
+        )
+    }
+    license_names = dict(con.execute('SELECT license_id, name FROM licenses'))
+
+    w = DATA_SCORE_WEIGHTS
+    scores = {}
+    for model in models:
+        model_id = model['model_id']
+        n_metrics, n_with_ci = metric_info.get(model_id, (0, 0))
+        license_name = license_names.get(model['license_id'])
+
+        score = EVAL_LEVEL_SCORES.get(eval_levels.get(model_id), 0)
+        score += w['subjects'] if subject_sums.get(model_id) else 0
+        score += w['metrics'] if n_metrics else 0
+        score += w['metric_cis'] if n_with_ci else 0
+        score += w['license'] if license_name and not is_excluded_tag(license_name) else 0
+        score += w['weights'] if model['model_url'] else 0
+        score += w['code'] if model['code_url'] else 0
+        score += w['framework'] if model['framework_id'] else 0
+        scores[model_id] = score
+    return scores
+
+
 def get_subject_sum(con, model_key=None, model_id=None):
     """Development subject count for a single model (see get_model_subject_sums)
     """

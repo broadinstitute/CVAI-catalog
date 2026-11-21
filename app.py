@@ -12,7 +12,7 @@ from db import ( # functions to acess/parse database
     DATABASE_PATH, KEY_ID, APP_KEY, BUCKET_NAME, BUCKET_ENDPOINT_URL,
     FILTER_DIMENSIONS, SLIDER_DIMENSIONS, DIRECT_COLUMNS, JUNCTION_TABLES,
     get_model_tags, get_model_paper_years, get_model_detail, get_model_subject_sums,
-    get_db_version, get_model_eval_levels
+    get_db_version, get_model_eval_levels, get_model_data_scores
 )
 from submit import submit_bp # flask blueprint for model submission
 from admin import admin_bp # flask blueprint for admin login+dashboard
@@ -472,9 +472,13 @@ def serve_catalog():
         model_tags = {model['model_id']: model_tags[model['model_id']] for model in models}
         model_paper_years = {model['model_id']: model_paper_years[model['model_id']] for model in models if model['model_id'] in model_paper_years}
     else:
+        # No search term: show the best-documented models first (most complete
+        # data, not best performance). Stable sort, so ties keep the newest-first order.
+        data_scores = get_model_data_scores(con, models, model_eval_levels, subject_sums)
+        models.sort(key=lambda model: data_scores[model['model_id']], reverse=True)
         models_searched_for = models
 
-    
+
 
     # print(models[0])
 
