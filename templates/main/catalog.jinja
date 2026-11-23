@@ -164,6 +164,9 @@
         <div class="models-container">
             {% for model in models %}
                 <div class="model-card" data-catalogpagelink="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}">
+                    <span class="info-chip id-info-chip">
+                        <p><b><code>{{ '%04d' % model.model_id }}</code></b></p>
+                    </span>
                     <div class="model-header">
                         <div class="model-header-text">
                             <span class="name-version-container"><h4 class="model-name"><a href="/catalog/{{ model.model_key }}{{ '?' if request.query_string.decode() else '' }}{{ request.query_string.decode() }}" style="color: inherit;">{{ model.name }}</a></h4></span>
@@ -178,32 +181,9 @@
                                 {%- if model_paper_years.get(model.model_id) %}{%- if model.creator_org %} &CenterDot; {% endif -%}{{ model_paper_years.get(model.model_id) }}{% endif -%}
                             </p>
                         </div>
-                        <div class="model-header-icons">
-                            {% if model.code_url and model.model_url %}
-                                <div class="model-icon-container">
-                                    <span class="material-symbols-outlined model-icon">graph_1</span>
-                                    <div class="model-icon-hover-indicator"><p>Code & model weights public</p></div>
-                                </div>
-                            {% elif not model.code_url and model.model_url %}
-                                <div class="model-icon-container">
-                                    <span class="material-symbols-outlined model-icon">graph_1</span>
-                                    <div class="model-icon-hover-indicator"><p>Model weights public</p></div>
-                                </div>
-                                <div class="model-icon-container">
-                                    <span class="material-symbols-outlined model-icon" style="transform: scaleX(-1);">code_off</span>
-                                    <div class="model-icon-hover-indicator"><p>Training code private</p></div>
-                                </div>
-                            {% elif model.code_url %}
-                                <div class="model-icon-container">
-                                    <span class="material-symbols-outlined model-icon">code</span>
-                                    <div class="model-icon-hover-indicator"><p>Training code public</p></div>
-                                </div>
-                            {% else %}
-                                <div class="model-icon-container">
-                                    <span class="material-symbols-outlined model-icon">lock</span>
-                                    <div class="model-icon-hover-indicator"><p>Code & model weights private</p></div>
-                                </div>
-                            {% endif %}
+                        {# <div class="model-id-container">
+                            
+
                             {% if model_eval_levels[model.model_id] == 'external' %}
                                 <div class="model-icon-container">
                                     <span class="material-symbols-outlined model-icon" style="font-size: 22px;">task_alt</span>
@@ -211,7 +191,7 @@
                                 </div>
                             
                             {% endif %}
-                        </div>
+                        </div> #}
                     </div>
 
                     {% if model.short_description or model.description %}
@@ -237,11 +217,113 @@
                     <hr class="extra-details-seperator">
 
                     <div class="extra-details">
-                        <p>Model ID: <b><code>{{ '%04d' % model.model_id }}</code></b></p>
+                        {# <p>Model ID: <b><code>{{ '%04d' % model.model_id }}</code></b></p>
                         {% if model_subject_sums[model.model_id] and model_subject_sums[model.model_id] != '0' %}
                             <p>&centerdot;</p>
                             <p>Subject Count: <b>{{ model_subject_sums[model.model_id] }}</b></p>
-                        {% endif %}
+                        {% endif %} #}
+                        <div class="model-detail-col">
+                            <div class="model-detail-chunk">
+                                <h4>Availability</h4>
+
+                                {% if model.model_url %}
+                                    <div class="model-detail-line">
+                                        <span class="material-symbols-outlined model-icon">graph_1</span>
+                                        Public model weights
+                                    </div>
+                                {% endif %}
+                                {% if model.code_url %}
+                                    <div class="model-detail-line">
+                                        <span class="material-symbols-outlined model-icon">code</span>
+                                        Public training code
+                                    </div>
+                                {% endif %}
+                                {% if not (model.model_url or model.code_url) %}
+                                    <div class="model-detail-line">
+                                        <span class="material-symbols-outlined model-icon" style="color: var(--dark-gray-1);">lock</span>
+                                        Code & weights private
+                                    </div>
+                                {% endif %}
+                                {# {% if true %}
+                                    <div class="model-detail-line">
+                                        <span class="material-symbols-outlined model-icon">description</span>
+                                        Publication
+                                    </div>
+                                {% endif %} #}
+
+
+                                {# {% if model.code_url and model.model_url %}
+                                    <div class="model-icon-container">
+                                        <span class="material-symbols-outlined model-icon">graph_1</span>
+                                        <div class="model-icon-hover-indicator"><p>Code & model weights public</p></div>
+                                    </div>
+                                {% elif not model.code_url and model.model_url %}
+                                    <div class="model-icon-container">
+                                        <span class="material-symbols-outlined model-icon">graph_1</span>
+                                        <div class="model-icon-hover-indicator"><p>Model weights public</p></div>
+                                    </div>
+                                    <div class="model-icon-container">
+                                        <span class="material-symbols-outlined model-icon" style="transform: scaleX(-1);">code_off</span>
+                                        <div class="model-icon-hover-indicator"><p>Training code private</p></div>
+                                    </div>
+                                {% elif model.code_url %}
+                                    <div class="model-icon-container">
+                                        <span class="material-symbols-outlined model-icon">code</span>
+                                        <div class="model-icon-hover-indicator"><p>Training code public</p></div>
+                                    </div>
+                                {% else %}
+                                    <div class="model-icon-container">
+                                        <span class="material-symbols-outlined model-icon">lock</span>
+                                        <div class="model-icon-hover-indicator"><p>Code & model weights private</p></div>
+                                    </div>
+                                {% endif %} #}
+                            </div>
+                        </div>
+                        <hr class="extra-details-seperator-vert">
+                        <div class="model-detail-col">
+                            <div class="model-detail-chunk">
+                                <h4>Data & verification</h4>
+
+                                {% set eval_level = model_eval_levels.get(model.model_id) %}
+                                {% set eval_lines = {
+                                    'external': ('task_alt', 'Externally validated'),
+                                    'temporal': ('update', 'Temporally validated'),
+                                    'internal': ('science', 'Internally tested'),
+                                    'unclassified': ('science', 'Tested (setting unclear)'),
+                                } %}
+                                <div class="model-detail-line">
+                                    <span class="material-symbols-outlined model-icon">{{ eval_lines.get(eval_level, ('remove_moderator', ''))[0] }}</span>
+                                    {{ eval_lines.get(eval_level, ('', 'No test data recorded'))[1] }}
+                                </div>
+
+                                {% if model_subject_sums.get(model.model_id, '0') != '0' or model_test_subject_sums.get(model.model_id) %}
+                                    <div class="model-detail-line" style="margin-top: 4px;">
+                                    {% if model_subject_sums.get(model.model_id, '0') != '0' %}
+                                        <span class="info-chip">
+                                            <span class="material-symbols-outlined model-icon">group</span>
+                                            {{ model_subject_sums[model.model_id] }} train
+                                        </span>
+                                    {% endif %}
+                                    {% if model_test_subject_sums.get(model.model_id) %}
+                                        <span class="info-chip">
+                                            <span class="material-symbols-outlined model-icon">group</span>
+                                            {{ model_test_subject_sums[model.model_id] }} test
+                                        </span>
+                                    {% endif %}
+                                    </div>
+                                {% endif %}
+
+
+                                {# {% if model_metric_counts.get(model.model_id) %}
+                                    {% set n_metrics = model_metric_counts[model.model_id] %}
+                                    <div class="model-detail-line">
+                                        <span class="material-symbols-outlined model-icon">monitoring</span>
+                                        {{ n_metrics }} performance metric{{ 's' if n_metrics != 1 }}
+                                    </div>
+                                {% endif %} #}
+
+                            </div>
+                        </div>
                     </div>
                     
                     {# {% if model.code_url %}

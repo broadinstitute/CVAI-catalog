@@ -366,6 +366,8 @@ form.filters {
     display: flex;
     flex-direction: column;
 
+    overflow: hidden;
+
     /* cursor: pointer; */
 
     /* box-shadow: 0 0 10px rgba(0, 0, 0, 0.027); */
@@ -385,14 +387,32 @@ form.filters {
 .model-header-text {
     flex: 1;
 }
-.model-header-icons {
+/* .model-id-container {
+    font-size: 13px;
     height: 100%;
     display: flex;
     flex-direction: column;
-    margin-left: 6px;
+    margin: 6px 3px 0 6px;
     gap: 6px;
-    color: var(--accent-color)
+    color: var(--dark-gray-1)
+} */
+.id-info-chip {
+    position: absolute;
+    top: 0;
+    right: 0;
+
+    border-top-right-radius: 0 !important;
+    border-top-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+
+    padding: 5px 5px 3px 6px !important;
 }
+.id-info-chip p {
+    margin: 0;
+}
+
+
+
 .model-icon-container {
     height: fit-content;
     position: relative;
@@ -471,7 +491,7 @@ form.filters {
     margin: 0 0 4px 0;
     font-size: 21px;
 
-    /* width: 100%; */
+    width: calc(100% - 14px);
 
 }
 
@@ -721,20 +741,70 @@ h3 .result-num-bold {
     border-bottom: 1.5px solid var(--light-gray-3);
     margin: 12px auto;
 }
+.extra-details-seperator-vert {
+    height: calc(100% + 0px);
+    border: none;
+    border-right: 1.5px solid var(--light-gray-3);
+    margin: auto 12px;
+    flex: 0;
+}
 .extra-details {
     display: flex;
-    gap: 6px;
-    width: 98%;
+    flex-direction: row;
+    justify-content: center;
+    align-items: start;
+    gap: 0px;
+    width: 100%;
     margin: auto;
 
     color: var(--dark-gray-1);
+
+    pointer-events: none;
+
+    font-size: 12px;
 }
-.extra-details p {
-    margin: 0;
-    font-size: 13px;
+
+.extra-details .model-detail-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: stretch;
+    align-items: start;
+    flex: 1;
 }
-.extra-details p b {
-    font-weight: 500;
+
+.extra-details .model-detail-chunk {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.extra-details .model-detail-chunk h4 {
+    margin: 0 0 2px 2px;
+    font-size: 14px;
+}
+
+.extra-details .model-detail-line {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: start;
+
+    gap: 6px;
+}
+.extra-details  .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--accent-color)
+}
+
+.extra-details .info-chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-right: 7px;
+}
+.extra-details .info-chip .material-symbols-outlined {
+    color: var(--dark-gray-1);
 }
 
 

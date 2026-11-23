@@ -656,17 +656,13 @@ DATA_SCORE_WEIGHTS = {
 EVAL_LEVEL_SCORES = {'external': 2.0, 'temporal': 1.5, 'internal': 1.0, 'unclassified': 0.5}
 
 
-def get_model_data_scores(con, models, eval_levels, subject_sums):
-    """Map each model id to a data-completeness score (higher = more/better
-    information recorded). Takes the models' rows plus the already-computed
-    eval levels and subject sums so the catalog doesn't query them twice."""
-    if not models:
+def get_model_metric_counts(con, model_ids):
+    """Map model id -> (number of performance metrics, number of them with a CI).
+    Models with no metrics are absent from the result."""
+    if not model_ids:
         return {}
-
-    model_ids = [model['model_id'] for model in models]
     placeholders = ','.join(['?'] * len(model_ids))
-
-    metric_info = {
+    return {
         row[0]: (row[1], row[2]) for row in con.execute(
             'SELECT o.model_id, COUNT(*), SUM(pm.ci_low IS NOT NULL AND pm.ci_high IS NOT NULL) '
             'FROM performance_metrics pm JOIN outputs o ON pm.output_id = o.output_id '
@@ -674,6 +670,45 @@ def get_model_data_scores(con, models, eval_levels, subject_sums):
             model_ids
         )
     }
+
+
+def get_model_test_subject_sums(con, model_ids):
+    """Map each model id to the number of subjects it was tested on, 0 if unknown.
+
+    A dataset the model only tested on counts its link n_subjects_used, falling
+    back to the dataset's total. A dataset the model ALSO trained/pretrained on
+    is a held-out split, so it only counts when the link records a number -
+    the dataset total would overstate it.
+    """
+    if not model_ids:
+        return {}
+    placeholders = ','.join(['?'] * len(model_ids))
+    rows = con.execute(
+        'SELECT t.model_id, SUM(CASE WHEN dev.dataset_id IS NULL '
+        '                            THEN COALESCE(t.n_subjects_used, d.n_subjects) '
+        '                            ELSE t.n_subjects_used END) '
+        'FROM model_datasets t JOIN datasets d ON t.dataset_id = d.dataset_id '
+        'LEFT JOIN (SELECT DISTINCT model_id, dataset_id FROM model_datasets '
+        "           WHERE role IN ('train', 'pretrain')) dev "
+        '       ON dev.model_id = t.model_id AND dev.dataset_id = t.dataset_id '
+        f"WHERE t.role = 'test' AND t.model_id IN ({placeholders}) "
+        'GROUP BY t.model_id',
+        model_ids
+    )
+    sums = {model_id: 0 for model_id in model_ids}
+    for model_id, total in rows:
+        sums[model_id] = total or 0
+    return sums
+
+
+def get_model_data_scores(con, models, eval_levels, subject_sums):
+    """Map each model id to a data-completeness score (higher = more/better
+    information recorded). Takes the models' rows plus the already-computed
+    eval levels and subject sums so the catalog doesn't query them twice."""
+    if not models:
+        return {}
+
+    metric_info = get_model_metric_counts(con, [model['model_id'] for model in models])
     license_names = dict(con.execute('SELECT license_id, name FROM licenses'))
 
     w = DATA_SCORE_WEIGHTS

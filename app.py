@@ -12,7 +12,8 @@ from db import ( # functions to acess/parse database
     DATABASE_PATH, KEY_ID, APP_KEY, BUCKET_NAME, BUCKET_ENDPOINT_URL,
     FILTER_DIMENSIONS, SLIDER_DIMENSIONS, DIRECT_COLUMNS, JUNCTION_TABLES,
     get_model_tags, get_model_paper_years, get_model_detail, get_model_subject_sums,
-    get_db_version, get_model_eval_levels, get_model_data_scores
+    get_db_version, get_model_eval_levels, get_model_data_scores,
+    get_model_test_subject_sums, get_model_metric_counts
 )
 from submit import submit_bp # flask blueprint for model submission
 from admin import admin_bp # flask blueprint for admin login+dashboard
@@ -438,24 +439,24 @@ def serve_catalog():
 
             weighted_model_id_score = quadratic_score(model_id_score) * 0.95
 
-            # 3. DisMax: The base score is simply the BEST single field
+            # 3. base score is single best field 
             best_score = max(weighted_name, weighted_org, weighted_tags, weighted_desc, weighted_model_id_score)
 
-            # 4. Tie-Breaker: Add a 10% bonus from the remaining fields
+            # 4. weight added from other fields 
             total_score = best_score + ((weighted_name + weighted_org + weighted_tags + weighted_desc - best_score) * 0.2)
 
             # force exact model id matches to show first
             if str(search_term.lstrip('0')) == str(model['model_id']):
                 total_score = 2000
 
-
-            if model['name'] in ['ECG2AF', "Multilabel CNN for Atrial Fibrosis Assessment (CemrgApp)"]:
-                print(f'\n>>>  model: {model["name"]}  final score: {total_score:.2f}')
-                print(f'   >  name: {model["name"]}  | raw: {name_score} | weighted: {weighted_name:.2f}')
-                print(f'   >  org: {model["creator_org"]}  | raw: {org_score} | weighted: {weighted_org:.2f}')
-                print(f'   >  tags: {tags_string}  | raw: {tags_score} | weighted: {weighted_tags:.2f}')
-                print(f'   >  desc: {model["description"][:50]}... | raw: {desc_score} | weighted: {weighted_desc:.2f}\n')
-                print(f'   >  id: {model["model_id"]} | raw: {model_id_score} | weighted: {weighted_model_id_score:.2f}\n')
+            # TEST search results
+            # if model['name'] in ['ECG2AF', "Multilabel CNN for Atrial Fibrosis Assessment (CemrgApp)"]:
+            #     print(f'\n>>>  model: {model["name"]}  final score: {total_score:.2f}')
+            #     print(f'   >  name: {model["name"]}  | raw: {name_score} | weighted: {weighted_name:.2f}')
+            #     print(f'   >  org: {model["creator_org"]}  | raw: {org_score} | weighted: {weighted_org:.2f}')
+            #     print(f'   >  tags: {tags_string}  | raw: {tags_score} | weighted: {weighted_tags:.2f}')
+            #     print(f'   >  desc: {model["description"][:50]}... | raw: {desc_score} | weighted: {weighted_desc:.2f}\n')
+            #     print(f'   >  id: {model["model_id"]} | raw: {model_id_score} | weighted: {weighted_model_id_score:.2f}\n')
 
             if total_score > 75:
                 models_searched_for.append({
@@ -490,6 +491,11 @@ def serve_catalog():
             tag['url'] = url_for('serve_catalog', **tag_args)
         model_tags[model_id] = order_and_cap_tags(tags, current_args)
 
+    # Extra card details for the models actually shown
+    shown_ids = [model['model_id'] for model in models]
+    model_test_subject_sums = {model_id: f'{n:,}' for model_id, n in get_model_test_subject_sums(con, shown_ids).items() if n}
+    model_metric_counts = {model_id: counts[0] for model_id, counts in get_model_metric_counts(con, shown_ids).items()}
+
     return render_template(
         'main/catalog.jinja',
         title='Catalog',
@@ -507,6 +513,8 @@ def serve_catalog():
         model_tags=model_tags,
         model_paper_years=model_paper_years,
         model_subject_sums=model_subject_sums,
+        model_test_subject_sums=model_test_subject_sums,
+        model_metric_counts=model_metric_counts,
         model_eval_levels=model_eval_levels,
         db_version=get_db_version(con)
     )
