@@ -44,6 +44,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 form.submit()
             }
         })
+
+        // Mobile: the form only submits when the filter menu closes, so show/hide the
+        // subject-count warning live (same rule as the server: shown whenever either
+        // input differs from its default min/max).
+        if (slider.name.startsWith('subjects_')) {
+            slider.addEventListener('input', (e) => {
+                if (window.innerWidth >= 900) return
+                const container = e.currentTarget.closest('.slider-container')
+                const warning = container.nextElementSibling
+                if (!warning || !warning.classList.contains('subject-count-warning-container')) return
+
+                const changed = Array.from(container.querySelectorAll('input.slider')).some(
+                    (inp) => inp.value !== '' && Number(inp.value) !== Number(inp.name.endsWith('_min') ? inp.min : inp.max)
+                )
+                warning.style.display = changed ? '' : 'none'
+            })
+        }
     }
 
     console.log(document.getElementById('reset-button-modality'))

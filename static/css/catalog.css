@@ -356,8 +356,8 @@ form.filters {
     border: 1.5px solid var(--light-gray-2);
     border-radius: 6px;
     padding: 16px 18px 12px;
-    max-width: 440px;
-    min-width: 320px;
+    max-width: 480px;
+    min-width: 400px;
     flex: 1;
     box-sizing: border-box;
 
@@ -795,6 +795,10 @@ h3 .result-num-bold {
     font-size: 18px;
     color: var(--accent-color)
 }
+/* e.g. "No test data recorded": matches the text instead of the accent color */
+.extra-details .material-symbols-outlined.muted-icon {
+    color: var(--dark-gray-1);
+}
 
 .extra-details .info-chip {
     display: flex;
@@ -805,6 +809,11 @@ h3 .result-num-bold {
 }
 .extra-details .info-chip .material-symbols-outlined {
     color: var(--dark-gray-1);
+}
+
+.extra-details .model-detail-wrap {
+    flex-wrap: wrap;
+    gap: 4px;
 }
 
 

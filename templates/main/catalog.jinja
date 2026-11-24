@@ -292,12 +292,12 @@
                                     'unclassified': ('science', 'Tested (setting unclear)'),
                                 } %}
                                 <div class="model-detail-line">
-                                    <span class="material-symbols-outlined model-icon">{{ eval_lines.get(eval_level, ('remove_moderator', ''))[0] }}</span>
+                                    <span class="material-symbols-outlined model-icon{% if eval_level not in eval_lines %} muted-icon{% endif %}">{{ eval_lines.get(eval_level, ('remove_moderator', ''))[0] }}</span>
                                     {{ eval_lines.get(eval_level, ('', 'No test data recorded'))[1] }}
                                 </div>
 
                                 {% if model_subject_sums.get(model.model_id, '0') != '0' or model_test_subject_sums.get(model.model_id) %}
-                                    <div class="model-detail-line" style="margin-top: 4px;">
+                                    <div class="model-detail-line model-detail-wrap" style="margin-top: 4px;">
                                     {% if model_subject_sums.get(model.model_id, '0') != '0' %}
                                         <span class="info-chip">
                                             <span class="material-symbols-outlined model-icon">group</span>
